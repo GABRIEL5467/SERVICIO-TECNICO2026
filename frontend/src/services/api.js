@@ -91,4 +91,8 @@ export const usuariosAPI = {
   cambiarEstado: (id, activo) => api.patch(`/usuarios/${id}/estado`, null, { params: { activo } }),
 };
 
+export const diagnosticoIA = {
+  generar: (data) => api.post('/diagnostico-ia/generar', data),
+};
+
 export default api;

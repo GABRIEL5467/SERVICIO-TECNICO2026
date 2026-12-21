@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ordenesAPI, repuestosAPI } from '../services/api';
+import { ordenesAPI, repuestosAPI, diagnosticoIA } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Button, Input, Label, Select, Modal } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import {
   FileText, Plus, Clock, CheckCircle, Search, User, Mail, Home, Package, Download, Eye, Trash2, Edit3, Share2, X,
-  ChevronDown, AlertCircle,
+  ChevronDown, AlertCircle, Bot, Loader2,
 } from 'lucide-react';
 
 const estadoColors = {
@@ -98,6 +98,8 @@ export default function Ordenes() {
   const [repuestoSearch, setRepuestoSearch] = useState({});
   const [repuestoDropdownOpen, setRepuestoDropdownOpen] = useState({});
   const [openEstadoEdit, setOpenEstadoEdit] = useState(null);
+  const [diagnosticoIAResult, setDiagnosticoIAResult] = useState(null);
+  const [generandoDiagnostico, setGenerandoDiagnostico] = useState(false);
   const { user } = useAuth();
   const { addToast } = useToast();
 
@@ -292,6 +294,26 @@ export default function Ordenes() {
       : 'Sin repuestos';
     const mensaje = `*Soporte COMSOFT - Orden de Servicio*\n*#${orden.id}*\n\n*Cliente:* ${orden.cliente}\n*Cedula:* ${orden.clienteCedula || 'No registrada'}\n*Telefono:* ${orden.clienteTelefono}\n*Email:* ${orden.clienteEmail || 'No registrado'}\n*Direccion:* ${orden.clienteDireccion || 'No registrada'}\n*Estado:* ${orden.estado}\n*Fecha:* ${orden.fechaCreacion || 'N/A'}\n\n*Descripcion:* ${orden.descripcion || 'Sin descripcion'}\n\n*Equipo:*\nTipo: ${orden.equipoTipo || 'N/A'}\nMarca: ${orden.equipoMarca || 'N/A'}\nModelo: ${orden.equipoModelo || 'N/A'}\nSerie: ${orden.equipoNumeroSerie || 'N/A'}\nAccesorios: ${orden.equipoAccesorios || 'N/A'}\nEstado fisico: ${orden.equipoEstadoFisico || 'N/A'}\n\n*Repuestos:*\n${repuestosTexto}\n\n*Observaciones:* ${orden.observaciones || 'Sin observaciones'}\n\nGracias por confiar en nosotros.`;
     window.open(`https://wa.me/${telefonoLimpio}?text=${encodeURIComponent(mensaje)}`, '_blank');
+  };
+
+  const handleGenerarDiagnosticoIA = async () => {
+    if (!ordenSeleccionada) return;
+    setGenerandoDiagnostico(true);
+    setDiagnosticoIAResult(null);
+    try {
+      const equipo = [ordenSeleccionada.equipoTipo, ordenSeleccionada.equipoMarca, ordenSeleccionada.equipoModelo].filter(Boolean).join(' ');
+      const response = await diagnosticoIA.generar({
+        equipo: equipo || 'No especificado',
+        fallaCliente: ordenSeleccionada.descripcion || 'No reportada',
+        observacionesRecepcion: ordenSeleccionada.observaciones || '-',
+        notasTecnico: '',
+      });
+      setDiagnosticoIAResult(response.data);
+    } catch (err) {
+      addToast({ title: 'Error IA', description: err.response?.data?.message || err.message, variant: 'destructive' });
+    } finally {
+      setGenerandoDiagnostico(false);
+    }
   };
 
   const handleEnviarPdf = async (orden) => {
@@ -1077,6 +1099,47 @@ export default function Ordenes() {
                   </div>
                 </div>
               )}
+              {diagnosticoIAResult && (
+                <div className="mt-6 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                  <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <Bot className="w-3 h-3 text-primary" /> Diagnostico IA (Jefe de Taller)
+                  </h3>
+                  <div className="space-y-3 text-sm">
+                    <div className="bg-background p-3 rounded-lg border border-border">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase">Diagnostico Formal</p>
+                      <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.diagnosticoFormal}</p>
+                    </div>
+                    <div className="bg-background p-3 rounded-lg border border-border">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase">Mensaje WhatsApp</p>
+                      <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.mensajeWhatsapp}</p>
+                    </div>
+                    <div className="bg-background p-3 rounded-lg border border-border">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase">Guia Tecnica</p>
+                      <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.guiaTecnico}</p>
+                    </div>
+                    <div className="bg-background p-3 rounded-lg border border-border">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase">Repuestos Sugeridos</p>
+                      <p className="text-foreground">{diagnosticoIAResult.repuestosSugeridos?.join(', ') || '-'}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <button
+                onClick={handleGenerarDiagnosticoIA}
+                disabled={generandoDiagnostico || !ordenSeleccionada}
+                className="w-auto mt-4 px-4 py-2 rounded-lg border border-primary/20 text-primary text-sm font-medium hover:bg-primary/5 disabled:opacity-50 transition-colors"
+              >
+                {generandoDiagnostico ? (
+                  <div className="flex items-center gap-1">
+                    <Loader2 className="w-3 h-3 animate-spin" /> Generando...
+                  </div>
+                ) : (
+                  <>
+                    <Bot className="w-3 h-3" />
+                    Generar Diagnostico con IA
+                  </>
+                )}
+              </button>
             </div>
           )}
         </Modal>
