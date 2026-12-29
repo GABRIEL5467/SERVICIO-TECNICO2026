@@ -140,7 +140,7 @@ public class NominaController {
             document.add(sub);
 
             // Datos del empleado y periodo
-            PdfPTable infoTable = new PdfPTable(4);
+            PdfPTable infoTable = new PdfPTable(2);
             infoTable.setWidthPercentage(100);
             addInfoCell(infoTable, "Empleado:", String.valueOf(rol.get("empleadoNombre")), labelFont, valueFont);
             addInfoCell(infoTable, "Cédula:", String.valueOf(rol.get("empleadoCedula")), labelFont, valueFont);
@@ -151,7 +151,7 @@ public class NominaController {
             document.add(new Paragraph(" "));
 
             // Tabla de ingresos y egresos
-            PdfPTable dataTable = new PdfPTable(4);
+            PdfPTable dataTable = new PdfPTable(2);
             dataTable.setWidthPercentage(100);
 
             addSectionHeader(dataTable, "CONCEPTO", "VALOR", labelFont);
@@ -170,8 +170,6 @@ public class NominaController {
             totalIngresosVal.setBackgroundColor(new Color(230, 240, 250));
             totalIngresosVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
             dataTable.addCell(totalIngresosVal);
-            dataTable.addCell("");
-            dataTable.addCell("");
 
             addDataRow(dataTable, "Aporte personal IESS (9.45%)", formatoMoneda(rol.get("aportePersonalIess")), valueFont);
             addDataRow(dataTable, "Anticipos / Préstamos", formatoMoneda(rol.get("anticiposPrestamos")), valueFont);
@@ -184,8 +182,6 @@ public class NominaController {
             totalEgresosVal.setBackgroundColor(new Color(250, 230, 230));
             totalEgresosVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
             dataTable.addCell(totalEgresosVal);
-            dataTable.addCell("");
-            dataTable.addCell("");
 
             PdfPCell liquidoLabel = new PdfPCell(new Phrase("LÍQUIDO A PAGAR", totalFont));
             liquidoLabel.setBackgroundColor(new Color(230, 250, 230));
@@ -195,15 +191,13 @@ public class NominaController {
             liquidoVal.setBackgroundColor(new Color(230, 250, 230));
             liquidoVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
             dataTable.addCell(liquidoVal);
-            dataTable.addCell("");
-            dataTable.addCell("");
 
             document.add(dataTable);
 
             document.add(new Paragraph(" "));
 
             // Costo patronal
-            PdfPTable costoTable = new PdfPTable(4);
+            PdfPTable costoTable = new PdfPTable(2);
             costoTable.setWidthPercentage(100);
             addSectionHeader(costoTable, "COSTO PATRONAL", "VALOR", labelFont);
             addDataRow(costoTable, "Aporte patronal IESS (11.15%)", formatoMoneda(rol.get("aportePatronalIess")), valueFont);
@@ -217,18 +211,28 @@ public class NominaController {
             // Firmas
             PdfPTable firmaTable = new PdfPTable(2);
             firmaTable.setWidthPercentage(100);
+            firmaTable.setSpacingBefore(20);
+
             PdfPCell empFirma = new PdfPCell();
             empFirma.setBorder(PdfPCell.NO_BORDER);
-            empFirma.addElement(new Paragraph("_________________________", valueFont));
+            Paragraph empLine = new Paragraph("____________________________", valueFont);
+            empLine.setAlignment(Element.ALIGN_CENTER);
+            empFirma.addElement(empLine);
             empFirma.addElement(new Paragraph(" ", valueFont));
-            empFirma.addElement(new Paragraph("Empleador / Representante Legal", labelFont));
+            Paragraph empLabel = new Paragraph("Empleador / Representante Legal", labelFont);
+            empLabel.setAlignment(Element.ALIGN_CENTER);
+            empFirma.addElement(empLabel);
             firmaTable.addCell(empFirma);
 
             PdfPCell trabFirma = new PdfPCell();
             trabFirma.setBorder(PdfPCell.NO_BORDER);
-            trabFirma.addElement(new Paragraph("_________________________", valueFont));
+            Paragraph trabLine = new Paragraph("____________________________", valueFont);
+            trabLine.setAlignment(Element.ALIGN_CENTER);
+            trabFirma.addElement(trabLine);
             trabFirma.addElement(new Paragraph(" ", valueFont));
-            trabFirma.addElement(new Paragraph("Trabajador (Conforme)", labelFont));
+            Paragraph trabLabel = new Paragraph("Trabajador (Conforme)", labelFont);
+            trabLabel.setAlignment(Element.ALIGN_CENTER);
+            trabFirma.addElement(trabLabel);
             firmaTable.addCell(trabFirma);
             document.add(firmaTable);
 
@@ -252,8 +256,6 @@ public class NominaController {
         PdfPCell v = new PdfPCell(new Phrase(value, valueFont));
         v.setBorder(PdfPCell.NO_BORDER);
         table.addCell(v);
-        table.addCell("");
-        table.addCell("");
     }
 
     private void addSectionHeader(PdfPTable table, String c1, String c2, Font font) {
@@ -265,8 +267,6 @@ public class NominaController {
         h2.setBackgroundColor(new Color(200, 200, 200));
         h2.setHorizontalAlignment(Element.ALIGN_RIGHT);
         table.addCell(h2);
-        table.addCell("");
-        table.addCell("");
     }
 
     private void addDataRow(PdfPTable table, String concepto, String valor, Font font) {
@@ -274,8 +274,6 @@ public class NominaController {
         PdfPCell v = new PdfPCell(new Phrase(valor, font));
         v.setHorizontalAlignment(Element.ALIGN_RIGHT);
         table.addCell(v);
-        table.addCell("");
-        table.addCell("");
     }
 
     private String formatoMoneda(Object valor) {

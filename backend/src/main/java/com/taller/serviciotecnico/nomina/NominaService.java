@@ -158,8 +158,14 @@ public class NominaService {
         BigDecimal aportePatronalIess = ingresosGravados.multiply(IEES_PATRONAL).setScale(2, BigDecimal.ROUND_HALF_UP);
         BigDecimal ieceSecap = ingresosGravados.multiply(IECE_SECAP).setScale(2, BigDecimal.ROUND_HALF_UP);
 
-        BigDecimal provisionDecimoTercero = sueldoBase.multiply(DECIMO_TERCERO_PORC).divide(new BigDecimal(12), 2, BigDecimal.ROUND_HALF_UP);
-        BigDecimal provisionDecimoCuarto = DECIMO_CUARTO_MENSUAL;
+        BigDecimal provisionDecimoTercero = BigDecimal.ZERO;
+        BigDecimal provisionDecimoCuarto = BigDecimal.ZERO;
+        boolean acumulaDecimos = emp.getAcumulaDecimos() != null && emp.getAcumulaDecimos();
+        boolean recibeMensualizado = dt.compareTo(BigDecimal.ZERO) > 0 || dc.compareTo(BigDecimal.ZERO) > 0 || fr.compareTo(BigDecimal.ZERO) > 0;
+        if (acumulaDecimos && !recibeMensualizado) {
+            provisionDecimoTercero = sueldoBase.multiply(DECIMO_TERCERO_PORC).divide(new BigDecimal(12), 2, BigDecimal.ROUND_HALF_UP);
+            provisionDecimoCuarto = DECIMO_CUARTO_MENSUAL;
+        }
 
         RolPago rol = new RolPago(periodoMes, empleadoId, emp.getNombresApellidos(), emp.getCedula());
         rol.setSueldoGanado(sueldoGanado);
@@ -209,13 +215,17 @@ public class NominaService {
             BigDecimal fr = BigDecimal.ZERO;
             BigDecimal ant = BigDecimal.ZERO;
 
-            if (periodoMes.endsWith("-12")) {
-                dt = emp.getSueldoBase() != null
-                        ? emp.getSueldoBase().multiply(DECIMO_TERCERO_PORC).setScale(2, BigDecimal.ROUND_HALF_UP)
-                        : BigDecimal.ZERO;
-            }
-            if (periodoMes.endsWith("-03") || periodoMes.endsWith("-12")) {
-                dc = DECIMO_CUARTO_MENSUAL;
+            boolean acumulaDecimos = emp.getAcumulaDecimos() != null && emp.getAcumulaDecimos();
+
+            if (acumulaDecimos) {
+                if (periodoMes.endsWith("-12")) {
+                    dt = emp.getSueldoBase() != null
+                            ? emp.getSueldoBase().multiply(DECIMO_TERCERO_PORC).setScale(2, BigDecimal.ROUND_HALF_UP)
+                            : BigDecimal.ZERO;
+                }
+                if (periodoMes.endsWith("-03") || periodoMes.endsWith("-12")) {
+                    dc = DECIMO_CUARTO_MENSUAL;
+                }
             }
             if (emp.getAcumulaFondosReserva() != null && emp.getAcumulaFondosReserva()) {
                 int meses = mesesLaborados(emp.getFechaIngreso());
