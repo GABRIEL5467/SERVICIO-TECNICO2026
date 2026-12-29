@@ -51,7 +51,7 @@ export default function KardexPage() {
   };
 
   return (
-    <div className="p-6 bg-slate-950 text-slate-100 min-h-screen pt-20">
+    <div className="p-6 bg-slate-950 text-slate-100 min-h-screen pt-3 pb-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <h1 className="text-xl font-bold">Kardex y Auditoría de Inventario</h1>
         <div className="flex gap-2 flex-wrap">

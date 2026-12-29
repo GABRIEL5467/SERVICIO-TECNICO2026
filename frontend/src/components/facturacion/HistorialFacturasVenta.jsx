@@ -61,7 +61,7 @@ export default function HistorialFacturasVenta() {
   const esAdmin = user?.rol === 'ADMIN';
 
   return (
-    <div className="p-6 bg-slate-900 text-slate-100 min-h-screen pt-20">
+    <div className="bg-slate-900 text-slate-100 min-h-screen pt-3 px-5 pb-6">
       <div className="flex items-center gap-3 mb-4">
         <Receipt className="w-6 h-6 text-emerald-400" />
         <h1 className="text-xl font-bold">Historial de Facturas</h1>

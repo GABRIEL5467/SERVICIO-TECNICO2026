@@ -60,14 +60,14 @@ export default function CierresCajaPage() {
   };
 
   if (loading) {
-    return <div className="p-6 bg-slate-950 min-h-screen pt-20 text-slate-100">Cargando cierres de caja...</div>;
+    return     <div className="bg-slate-950 min-h-screen pt-3 px-5 pb-6 text-slate-100">Cargando cierres de caja...</div>;
   }
   if (error) {
-    return <div className="p-6 bg-slate-950 min-h-screen pt-20 text-rose-300">{error}</div>;
+    return <div className="p-6 bg-slate-950 min-h-screen pt-3 pb-6 text-rose-300">{error}</div>;
   }
 
   return (
-    <div className="p-6 bg-slate-950 min-h-screen pt-20 text-slate-100">
+    <div className="p-6 bg-slate-950 min-h-screen pt-3 pb-6 text-slate-100">
       <h1 className="text-xl font-bold mb-4">Cierres de Caja Guardados</h1>
       {cierres.length === 0 ? (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-400">

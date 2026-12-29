@@ -37,7 +37,7 @@ class ErrorBoundary extends React.Component {
   }
   render() {
     if (this.state.hasError) {
-      return <div className="p-6 bg-slate-950 min-h-screen pt-20 text-rose-300">{String(this.state.error || 'Error de renderizado')}</div>;
+      return <div className="p-6 bg-slate-950 min-h-screen pt-3 pb-6 text-rose-300">{String(this.state.error || 'Error de renderizado')}</div>;
     }
     return this.props.children;
   }
@@ -80,7 +80,7 @@ function App() {
     <div className="min-h-screen bg-background">
       <AuthExpiredHandler />
       <Navbar />
-      <main className="container mx-auto px-4 pl-[280px] pt-5 pb-6">
+      <main className="container mx-auto pl-[280px] pt-3 px-5 pb-6">
         <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />

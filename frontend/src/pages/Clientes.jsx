@@ -40,7 +40,7 @@ export default function ClientesPage() {
   };
 
   return (
-    <div className="min-h-screen p-6 pt-20">
+    <div className="min-h-screen pt-3 pb-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Clientes</h1>
         <p className="text-sm text-slate-400">Gestión de clientes y vínculo con facturación y garantías</p>

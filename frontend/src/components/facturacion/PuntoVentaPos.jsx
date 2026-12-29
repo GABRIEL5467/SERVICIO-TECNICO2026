@@ -468,7 +468,7 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
   };
 
   return (
-    <div className="p-4 md:p-6 bg-slate-900 text-slate-100 min-h-screen pt-24">
+    <div className="bg-slate-900 text-slate-100 min-h-screen pt-3 px-5 pb-6">
       <div className="flex items-center gap-3 mb-4">
         <ShoppingCart className="w-6 h-6 text-emerald-400" />
         <h1 className="text-xl font-bold">Punto de Venta (POS)</h1>

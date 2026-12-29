@@ -50,7 +50,7 @@ export default function GastosPage() {
   const salidasEfectivo = gastos.filter((g) => g.metodoPago === 'EFECTIVO_GAVETA').reduce((a, g) => a + Number(g.monto || 0), 0);
 
   return (
-    <div className="p-6 bg-slate-950 min-h-screen pt-20 text-slate-100">
+    <div className="p-6 bg-slate-950 min-h-screen pt-3 pb-6 text-slate-100">
       <h1 className="text-xl font-bold mb-4">Gastos Operativos y Caja Chica</h1>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">

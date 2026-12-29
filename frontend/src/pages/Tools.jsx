@@ -303,7 +303,7 @@ export default function Tools() {
 
   return (
     <div className="min-h-screen bg-[#090d16]">
-      <div className="container mx-auto px-4 pt-16 pb-8">
+      <div className="container mx-auto pt-3 px-5 pb-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <div>
             <div className="flex items-center gap-3 mb-2">

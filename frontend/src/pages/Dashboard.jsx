@@ -147,7 +147,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-[#090d16]">
-      <div className="relative container mx-auto px-4 pt-16 pb-8">
+      <div className="relative container mx-auto pt-3 px-5 pb-6">
         <header className="mb-6">
           <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="absolute inset-0 h-full w-full bg-gradient-to-r from-primary to-primary/40 -z-10 rounded-2xl blur-md" />

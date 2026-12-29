@@ -449,7 +449,7 @@ export default function Ordenes() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 pt-16 pb-8">
+      <div className="container mx-auto pt-3 px-5 pb-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-3 mb-2 md:mb-0">
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">

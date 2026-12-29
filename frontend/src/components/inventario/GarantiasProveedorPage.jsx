@@ -144,7 +144,7 @@ export default function GarantiasProveedorPage() {
   const kpi = panel?.kpis;
 
   return (
-    <div className="p-6 bg-slate-950 text-slate-100 min-h-screen pt-20">
+    <div className="bg-slate-950 text-slate-100 min-h-screen pt-3 px-5 pb-6">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">🛡️ Garantías a Proveedores (RMA)</h1>

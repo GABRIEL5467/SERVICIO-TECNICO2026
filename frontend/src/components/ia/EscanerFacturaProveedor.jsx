@@ -416,7 +416,7 @@ export default function EscanerFacturaProveedor() {
   };
 
   return (
-    <div className="p-6 bg-slate-900 text-slate-100 min-h-screen pt-20">
+    <div className="bg-slate-900 text-slate-100 min-h-screen pt-3 px-5 pb-6">
       <div className="flex items-center gap-4 mb-6">
         <input type="file" accept="image/*,application/pdf" onChange={handleFile} className="hidden" id="fileInput" />
         <label htmlFor="fileInput" className="flex items-center gap-2 px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg hover:bg-slate-700 cursor-pointer text-sm">

@@ -245,7 +245,7 @@ export default function CuentasPorCobrarPage() {
   };
 
   return (
-    <div className="p-6 bg-slate-950 text-slate-100 min-h-screen pt-20">
+    <div className="bg-slate-950 text-slate-100 min-h-screen pt-3 px-5 pb-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <h1 className="text-xl font-bold">Cuentas por Cobrar</h1>
         <div className="flex items-center gap-2">

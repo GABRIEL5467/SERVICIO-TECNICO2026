@@ -137,7 +137,7 @@ export default function Usuarios() {
   const esUsuarioActual = (id) => user && user.id === id;
 
   return (
-    <div className="space-y-6 pt-16">
+    <div className="space-y-6 pt-3 pb-6">
       <div className="flex items-center justify-between">
         <div>
           <Card className="border-l-4 border-l-primary">

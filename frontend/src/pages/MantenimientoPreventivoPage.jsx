@@ -85,7 +85,7 @@ export default function MantenimientoPreventivoPage() {
   };
 
   return (
-    <div className="p-6 bg-slate-900 text-slate-100 min-h-screen pt-20">
+    <div className="p-6 bg-slate-900 text-slate-100 min-h-screen pt-3 pb-6">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Mantenimiento Preventivo</h1>
