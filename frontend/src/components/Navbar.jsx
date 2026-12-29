@@ -652,8 +652,8 @@ export default function Navbar() {
                   />
                 </button>
 
-                {isOpen && !collapsed && (
-                  <div className="ml-8 space-y-0.5 border-l border-white/5 pl-2 py-0.5 animate-in fade-in slide-in-from-left-2 duration-200">
+                {isOpen && (
+                  <div className="ml-8 space-y-0.5 border-l border-white/5 pl-2 py-0.5 min-w-[200px]">
                     {modulo.items
                       .filter((item) => item.roles.includes(user.rol))
                       .map((item) => {
@@ -676,7 +676,9 @@ export default function Navbar() {
                             <div className="w-5 h-5 rounded flex items-center justify-center shrink-0 bg-slate-800/50">
                               <ItemIcon className="w-3 h-3 text-slate-400" />
                             </div>
-                            <span className="text-slate-200 truncate">{item.label}</span>
+                            <span className="flex-1 text-left whitespace-nowrap text-slate-200 truncate">
+                              {item.label}
+                            </span>
                             {item.badge && notifBadgeCount(getBadgeField(item.badge))}
                           </NavLink>
                         );
