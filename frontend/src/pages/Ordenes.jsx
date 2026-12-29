@@ -323,7 +323,7 @@ export default function Ordenes() {
     const repuestosTexto = orden.repuestos && orden.repuestos.length > 0
       ? orden.repuestos.map((r) => `- ${r.repuestoNombre || r.nombre || 'Repuesto'}: ${r.cantidad || 0} x $${r.precioUnitario || 0}`).join('%0A')
       : 'Sin repuestos';
-    const mensaje = `*Soporte COMSOFT - Orden de Servicio*\n*#${orden.id}*\n\n*Cliente:* ${orden.cliente}\n*Cedula:* ${orden.clienteCedula || 'No registrada'}\n*Telefono:* ${orden.clienteTelefono}\n*Email:* ${orden.clienteEmail || 'No registrado'}\n*Direccion:* ${orden.clienteDireccion || 'No registrada'}\n*Estado:* ${orden.estado}\n*Fecha:* ${orden.fechaCreacion || 'N/A'}\n\n*Descripcion:* ${orden.descripcion || 'Sin descripcion'}\n\n*Equipo:*\nTipo: ${orden.equipoTipo || 'N/A'}\nMarca: ${orden.equipoMarca || 'N/A'}\nModelo: ${orden.equipoModelo || 'N/A'}\nSerie: ${orden.equipoNumeroSerie || 'N/A'}\nAccesorios: ${orden.equipoAccesorios || 'N/A'}\nEstado fisico: ${orden.equipoEstadoFisico || 'N/A'}\n\n*Repuestos:*\n${repuestosTexto}\n\n*Observaciones:* ${orden.observaciones || 'Sin observaciones'}\n\nGracias por confiar en nosotros.`;
+    const mensaje = `*Soporte COMSOFT - Orden de Servicio*\n*#${orden.id}*\n\n*Cliente:* ${orden.cliente}\n*Cedula:* ${orden.clienteCedula || 'No registrada'}\n*Telefono:* ${orden.clienteTelefono}\n*Email:* ${orden.clienteEmail || 'No registrado'}\n*Direccion:* ${orden.clienteDireccion || 'No registrada'}\n*Estado:* ${orden.estado}\n*Fecha:* ${orden.fechaCreacion || 'N/A'}\n\n*Descripcion:* ${orden.descripcion || 'Sin descripción'}\n\n*Equipo:*\nTipo: ${orden.equipoTipo || 'N/A'}\nMarca: ${orden.equipoMarca || 'N/A'}\nModelo: ${orden.equipoModelo || 'N/A'}\nSerie: ${orden.equipoNumeroSerie || 'N/A'}\nAccesorios: ${orden.equipoAccesorios || 'N/A'}\nEstado fisico: ${orden.equipoEstadoFisico || 'N/A'}\n\n*Repuestos:*\n${repuestosTexto}\n\n*Observaciones:* ${orden.observaciones || 'Sin observaciones'}\n\nGracias por confiar en nosotros.`;
     window.open(`https://wa.me/${telefonoLimpio}?text=${encodeURIComponent(mensaje)}`, '_blank');
   };
 
@@ -456,7 +456,7 @@ export default function Ordenes() {
               <FileText className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">Ordenes de Servicio</h1>
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">Órdenes de Servicio</h1>
               <p className="text-sm text-muted-foreground">Gestión de órdenes de reparación y mantenimiento</p>
             </div>
           </div>
@@ -466,7 +466,7 @@ export default function Ordenes() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar cliente, equipo, descripcion..."
+                placeholder="Buscar cliente, equipo, descripción..."
                 className="pl-10"
               />
             </div>
@@ -1190,7 +1190,7 @@ export default function Ordenes() {
                 <div className="space-y-3">
                   <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Descripcion del Servicio</h3>
                   <div className="bg-muted/50 rounded-lg p-4 border border-border/50">
-                    <p className="text-sm text-muted-foreground whitespace-pre-line">{ordenSeleccionada.descripcion || 'Sin descripcion'}</p>
+                            <p className="text-sm text-muted-foreground whitespace-pre-line">{ordenSeleccionada.descripcion || 'Sin descripción'}</p>
                   </div>
                 </div>
                 <div className="space-y-3">

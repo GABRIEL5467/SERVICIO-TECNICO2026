@@ -164,7 +164,7 @@ export default function Proformas() {
     }
 
     if (!descripcion || !precioUnitario || !cantidad) {
-      addToast({ title: 'Campos incompletos', description: 'Completa descripcion, cantidad y precio', variant: 'destructive' });
+      addToast({ title: 'Campos incompletos', description: 'Completa descripción, cantidad y precio', variant: 'destructive' });
       return;
     }
     if (form.tipo === 'REPUESTO' && !form.repuestoId) {
