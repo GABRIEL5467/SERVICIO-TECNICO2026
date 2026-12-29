@@ -601,7 +601,7 @@ export default function Navbar() {
         )}
 
         {/* Nav modules */}
-        <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
+        <div className="flex-1 overflow-y-auto sidebar-scroll px-1 py-1 space-y-0.5">
           {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
             const ActiveIcon = modulo.Icon;
             const isOpen = openDropdown === modulo.id;
@@ -624,7 +624,9 @@ export default function Navbar() {
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isActive || navActive ? 'bg-white/10' : ''}`}>
                     <ActiveIcon className={`w-5 h-5 ${isActive || navActive ? 'text-white' : 'text-slate-400'}`} />
                   </div>
-                  {!collapsed && <span className="text-slate-200">{modulo.label}</span>}
+                  <div className="flex-1 text-left whitespace-nowrap">
+                    <span className="text-slate-200">{modulo.label}</span>
+                  </div>
                 </NavLink>
               );
             }
@@ -633,7 +635,7 @@ export default function Navbar() {
               <div key={modulo.id} className="relative" ref={isOpen ? dropdownRef : null}>
                 <button
                   onClick={(e) => toggleDropdown(modulo.id, e)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                  className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
                     isActive || isOpen
                       ? 'bg-blue-600/90 text-white shadow-lg shadow-blue-500/25'
                       : 'text-slate-300 hover:text-white hover:bg-white/5'
@@ -642,14 +644,16 @@ export default function Navbar() {
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isActive || isOpen ? 'bg-white/10' : ''}`}>
                     <ActiveIcon className={`w-5 h-5 ${isActive || isOpen ? 'text-white' : 'text-slate-400'}`} />
                   </div>
-                  {!collapsed && <span className="text-slate-200">{modulo.label}</span>}
+                  <div className="flex-1 text-left whitespace-nowrap">
+                    <span className="text-slate-200">{modulo.label}</span>
+                  </div>
                   <ChevronRight
                     className={`ml-auto w-4 h-4 text-slate-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
                   />
                 </button>
 
                 {isOpen && !collapsed && (
-                  <div className="ml-8 space-y-0.5 border-l border-white/5 pl-2 py-1 animate-in fade-in slide-in-from-left-2 duration-200">
+                  <div className="ml-8 space-y-0.5 border-l border-white/5 pl-2 py-0.5 animate-in fade-in slide-in-from-left-2 duration-200">
                     {modulo.items
                       .filter((item) => item.roles.includes(user.rol))
                       .map((item) => {
@@ -662,7 +666,7 @@ export default function Navbar() {
                             state={item.state}
                             onClick={() => setOpenDropdown(null)}
                             className={({ isActive: navActive }) =>
-                              `flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-sm transition-all duration-200 ${
+                              `flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-sm transition-all duration-200 ${
                                 navActive || itemActive
                                   ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20'
                                   : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
@@ -685,10 +689,10 @@ export default function Navbar() {
         </div>
 
         {/* Bottom spacer + user + actions */}
-        <div className="shrink-0 border-t border-white/5 pt-3 px-3">
+        <div className="shrink-0 border-t border-white/5 pt-2 px-2">
           {!collapsed && (
             <>
-              <div className="flex items-center gap-3 px-2 py-2">
+              <div className="flex items-center gap-3 px-2 py-1">
                 <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${initialsColor()} flex items-center justify-center text-white text-xs font-bold shadow-lg relative`}>
                   {iniciales}
                   <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-slate-950" />
