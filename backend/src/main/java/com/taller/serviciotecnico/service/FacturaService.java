@@ -7,6 +7,8 @@ import com.taller.serviciotecnico.facturacion.ItemFacturaRequest;
 import com.taller.serviciotecnico.facturacion.ResultadoAutorizacionSri;
 import com.taller.serviciotecnico.facturacion.SriAutorizadorPort;
 import com.taller.serviciotecnico.kardex.KardexService;
+import com.taller.serviciotecnico.contabilidad.ContabilidadService;
+import com.taller.serviciotecnico.contabilidad.ContabilidadService;
 import com.taller.serviciotecnico.model.AbonoFactura;
 import com.taller.serviciotecnico.model.CuotaCredito;
 import com.taller.serviciotecnico.model.Cliente;
@@ -45,6 +47,33 @@ public class FacturaService {
 	private static final BigDecimal IVA_15 = new BigDecimal("0.15");
 	private static final BigDecimal LIMITE_CONSUMIDOR_FINAL = new BigDecimal("50.00");
 
+	private static final java.util.Map<String, String> FORMA_PAGO_SRI_NORMALIZADO;
+
+	static {
+		FORMA_PAGO_SRI_NORMALIZADO = new java.util.HashMap<>();
+		FORMA_PAGO_SRI_NORMALIZADO.put("01", "01");
+		FORMA_PAGO_SRI_NORMALIZADO.put("EFECTIVO", "01");
+		FORMA_PAGO_SRI_NORMALIZADO.put("Efectivo", "01");
+		FORMA_PAGO_SRI_NORMALIZADO.put("20", "20");
+		FORMA_PAGO_SRI_NORMALIZADO.put("TRANSFERENCIA", "20");
+		FORMA_PAGO_SRI_NORMALIZADO.put("Transferencia / Otros", "20");
+		FORMA_PAGO_SRI_NORMALIZADO.put("16", "16");
+		FORMA_PAGO_SRI_NORMALIZADO.put("TARJETA DE DÉBITO", "16");
+		FORMA_PAGO_SRI_NORMALIZADO.put("Tarjeta de Débito", "16");
+		FORMA_PAGO_SRI_NORMALIZADO.put("19", "19");
+		FORMA_PAGO_SRI_NORMALIZADO.put("TARJETA DE CRÉDITO", "19");
+		FORMA_PAGO_SRI_NORMALIZADO.put("Tarjeta de Crédito", "19");
+		FORMA_PAGO_SRI_NORMALIZADO.put("20credito", "20");
+		FORMA_PAGO_SRI_NORMALIZADO.put("CREDITO", "20");
+		FORMA_PAGO_SRI_NORMALIZADO.put("Crédito Directo", "20");
+	}
+
+	private static String normalizarFormaPagoSri(String valor) {
+		if (valor == null || valor.isBlank()) return "01";
+		String clave = valor.trim().toUpperCase();
+		return FORMA_PAGO_SRI_NORMALIZADO.getOrDefault(clave, "01");
+	}
+
 	private final FacturaRepository facturaRepository;
 	private final ClienteRepository clienteRepository;
 	private final RepuestoRepository repuestoRepository;
@@ -55,12 +84,14 @@ public class FacturaService {
 	private final KardexService kardexService;
 	private final AbonoFacturaRepository abonoFacturaRepository;
 	private final CuotaCreditoRepository cuotaCreditoRepository;
+	private final ContabilidadService contabilidadService;
 
 	public FacturaService(FacturaRepository facturaRepository, ClienteRepository clienteRepository,
 			RepuestoRepository repuestoRepository, ProductoSerieRepository productoSerieRepository,
 			ProformaRepository proformaRepository, OrdenServicioRepository ordenServicioRepository,
 			SriAutorizadorPort sriAutorizadorPort, KardexService kardexService,
-			AbonoFacturaRepository abonoFacturaRepository, CuotaCreditoRepository cuotaCreditoRepository) {
+			AbonoFacturaRepository abonoFacturaRepository, CuotaCreditoRepository cuotaCreditoRepository,
+			ContabilidadService contabilidadService) {
 		this.facturaRepository = facturaRepository;
 		this.clienteRepository = clienteRepository;
 		this.repuestoRepository = repuestoRepository;
@@ -71,6 +102,7 @@ public class FacturaService {
 		this.kardexService = kardexService;
 		this.abonoFacturaRepository = abonoFacturaRepository;
 		this.cuotaCreditoRepository = cuotaCreditoRepository;
+		this.contabilidadService = contabilidadService;
 	}
 
 	@Transactional(rollbackFor = Exception.class)
@@ -107,8 +139,7 @@ public class FacturaService {
 		factura.setNumeroFacturaCompleto(numeroCompleto);
 		factura.setFechaEmision(LocalDateTime.now());
 		factura.setCliente(cliente);
-		factura.setFormaPagoSri(request.formaPagoSri() != null && !request.formaPagoSri().isBlank()
-				? request.formaPagoSri() : "01");
+		factura.setFormaPagoSri(normalizarFormaPagoSri(request.formaPagoSri()));
 		factura.setOrdenServicioId(request.ordenServicioId());
 		factura.setProformaId(request.proformaId());
 		factura.setUsuarioEmisor(request.usuarioEmisor());
@@ -311,7 +342,9 @@ public class FacturaService {
 		factura.setNumeroAutorizacionSri(resultado.numeroAutorizacionSri());
 		factura.setXmlAutorizadoUrl(resultado.xmlAutorizadoUrl());
 
-		return facturaRepository.save(factura);
+		Factura guardada = facturaRepository.save(factura);
+		try { contabilidadService.contabilizarFactura(guardada.getId()); } catch (Exception ignored) { }
+		return guardada;
 	}
 
 	private BigDecimal calcularTotal(java.util.List<ItemFacturaRequest> items) {

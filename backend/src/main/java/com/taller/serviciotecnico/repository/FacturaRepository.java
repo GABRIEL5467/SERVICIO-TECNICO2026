@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface FacturaRepository extends JpaRepository<Factura, Long> {
 
@@ -18,4 +19,5 @@ public interface FacturaRepository extends JpaRepository<Factura, Long> {
 	@Query(value = "SELECT f.* FROM facturas f WHERE f.estado_factura <> 'ANULADA' AND f.series_imeis_vendidos LIKE CONCAT('%', :serie, '%') ORDER BY f.fecha_emision DESC", nativeQuery = true)
 	List<Factura> findBySerieImei(@Param("serie") String serie);
     List<Factura> findByFechaEmisionBetween(java.time.LocalDateTime inicio, java.time.LocalDateTime fin);
+	Optional<Factura> findByNumeroFacturaCompleto(String numeroFacturaCompleto);
 }

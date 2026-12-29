@@ -256,6 +256,7 @@ public class InventarioService {
 			total = total.add(precio.multiply(BigDecimal.valueOf(qty)));
 		}
 		factura.setTotalFactura(total.setScale(4, java.math.RoundingMode.HALF_UP));
+		factura.setSaldoPendiente(factura.getTotalFactura());
 		factura.setCantidadItems(itemsCount);
 		compraFacturaRepository.save(factura);
 

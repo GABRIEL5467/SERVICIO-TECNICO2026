@@ -47,6 +47,9 @@ public class CompraFactura {
 	@Column(name = "total_factura", precision = 12, scale = 4, nullable = false)
 	private BigDecimal totalFactura = BigDecimal.ZERO;
 
+	@Column(name = "saldo_pendiente", precision = 12, scale = 4)
+	private BigDecimal saldoPendiente = BigDecimal.ZERO;
+
 	@Column(name = "usuario_registro", length = 150)
 	private String usuarioRegistro;
 
@@ -113,6 +116,14 @@ public class CompraFactura {
 
 	public void setTotalFactura(BigDecimal totalFactura) {
 		this.totalFactura = totalFactura;
+	}
+
+	public BigDecimal getSaldoPendiente() {
+		return saldoPendiente;
+	}
+
+	public void setSaldoPendiente(BigDecimal saldoPendiente) {
+		this.saldoPendiente = saldoPendiente;
 	}
 
 	public String getUsuarioRegistro() {

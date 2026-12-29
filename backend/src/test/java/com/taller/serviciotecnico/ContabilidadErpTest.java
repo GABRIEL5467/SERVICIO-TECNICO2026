@@ -62,6 +62,9 @@ class ContabilidadErpTest {
     @Mock
     private com.taller.serviciotecnico.kardex.KardexService kardexService;
 
+    @Mock
+    private com.taller.serviciotecnico.contabilidad.ContabilidadService contabilidadService;
+
     private FacturaService facturaService;
 
     @BeforeEach
@@ -69,7 +72,8 @@ class ContabilidadErpTest {
         MockitoAnnotations.openMocks(this);
         facturaService = new FacturaService(
             facturaRepository, clienteRepository, repuestoRepository, productoSerieRepository,
-            proformaRepository, ordenServicioRepository, sriAutorizadorPort, kardexService, abonoFacturaRepository, cuotaCreditoRepository
+            proformaRepository, ordenServicioRepository, sriAutorizadorPort, kardexService, abonoFacturaRepository, cuotaCreditoRepository,
+            contabilidadService
         );
     }
 

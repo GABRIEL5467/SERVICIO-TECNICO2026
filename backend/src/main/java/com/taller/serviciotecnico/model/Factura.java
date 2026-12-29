@@ -59,7 +59,7 @@ public class Factura {
 	@Column(name = "proforma_id")
 	private Long proformaId;
 
-	@Column(name = "forma_pago_sri", nullable = false, length = 2)
+	@Column(name = "forma_pago_sri", nullable = false, length = 60)
 	private String formaPagoSri = "01";
 
 	@DecimalMin("0")

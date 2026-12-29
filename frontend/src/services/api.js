@@ -139,6 +139,30 @@ export const iaAPI = {
   evaluarGarantia: (data) => api.post('/ia/evaluar-garantia', data),
 };
 
+export const contabilidadAPI = {
+  listarPlanCuentas: (buscar, tipo) => api.get('/contabilidad/plan-cuentas', { params: { buscar, tipo } }),
+  crearCuenta: (data) => api.post('/contabilidad/plan-cuentas', data),
+  contabilizarFactura: (facturaId) => api.post(`/contabilidad/contabilizar-factura/${facturaId}`),
+  listarAsientos: (buscar, origen, desde, hasta) => api.get('/contabilidad/asientos', { params: { buscar, origen, desde, hasta } }),
+  crearAsientoManual: (data) => api.post('/contabilidad/asientos-manuales', data),
+  reporte: (tipo, desde, hasta) => api.get(`/contabilidad/reportes/${tipo}`, { params: { desde, hasta } }),
+  reportePdf: (tipo, desde, hasta) => `${API_BASE_URL}/contabilidad/reportes/${tipo}/pdf?${new URLSearchParams({ desde: desde || '', hasta: hasta || '' }).toString()}`,
+
+  retencionesAPI: {
+    listar: (buscar, estado, tipo, desde, hasta) => api.get('/contabilidad/retenciones', { params: { buscar, estado, tipo, desde, hasta } }),
+    registrar: (data) => api.post('/contabilidad/retenciones', data),
+    anular: (id) => api.post(`/contabilidad/retenciones/${id}/anular`),
+  },
+
+  tesoreriaAPI: {
+    listar: (buscar, tipo, estado, desde, hasta) => api.get('/tesoreria/movimientos', { params: { buscar, tipo, estado, desde, hasta } }),
+    registrar: (data) => api.post('/tesoreria/movimientos', data),
+    anular: (id) => api.post(`/tesoreria/movimientos/${id}/anular`),
+  }};
+
+export const retencionesAPI = contabilidadAPI.retencionesAPI;
+export const tesoreriaAPI = contabilidadAPI.tesoreriaAPI;
+
 export const facturaAPI = {
   emitir: (data) => api.post('/facturas', data),
   listar: () => api.get('/facturas'),
