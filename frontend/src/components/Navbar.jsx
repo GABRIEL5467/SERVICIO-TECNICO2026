@@ -29,6 +29,9 @@ import {
   Bell,
   Circle,
 } from 'lucide-react';
+import { ordenesAPI } from '../services/api';
+import { rmaAPI } from '../services/api';
+import { carteraAPI } from '../services/api';
 
 const roleLabels = {
   ADMIN: 'Administrador',
@@ -303,7 +306,53 @@ export default function Navbar() {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [notificaciones, setNotificaciones] = useState({
+    ordenesPendientes: 0,
+    rmaEnTramite: 0,
+    cobranzaVencidas: 0,
+  });
+  const [loadingNotif, setLoadingNotif] = useState(true);
   const dropdownRef = useRef(null);
+
+  const fetchNotificaciones = useCallback(async () => {
+    try {
+      const [ordenesRes, rmaRes, carteraRes] = await Promise.allSettled([
+        ordenesAPI.listar(),
+        rmaAPI.listado(),
+        carteraAPI.resumen(),
+      ]);
+
+      let ordenesPendientes = 0;
+      let rmaEnTramite = 0;
+      let cobranzaVencidas = 0;
+
+      if (ordenesRes.status === 'fulfilled') {
+        const data = ordenesRes.value.data || [];
+        ordenesPendientes = data.filter((o) => o.estado === 'INGRESADA' || o.estado === 'DIAGNOSTICO').length;
+      }
+      if (rmaRes.status === 'fulfilled') {
+        const data = rmaRes.value.data || {};
+        const listado = data.listado || [];
+        rmaEnTramite = listado.filter((r) => r.estadoRma === 'ENVIADO_PROVEEDOR').length;
+      }
+      if (carteraRes.status === 'fulfilled') {
+        const data = carteraRes.value.data || {};
+        cobranzaVencidas = data.facturasVencidas || 0;
+      }
+
+      setNotificaciones({ ordenesPendientes, rmaEnTramite, cobranzaVencidas });
+    } catch (e) {
+      // silencioso
+    } finally {
+      setLoadingNotif(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotificaciones();
+  }, [fetchNotificaciones]);
+
+  const totalNotif = notificaciones.ordenesPendientes + notificaciones.rmaEnTramite + notificaciones.cobranzaVencidas;
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -331,6 +380,30 @@ export default function Navbar() {
     [searchQuery, navigate]
   );
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const iniciales = user.nombre
+    ? user.nombre
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2)
+    : 'US';
+
   if (!user) return null;
 
   const activeModule = MODULOS.find((m) => {
@@ -343,8 +416,14 @@ export default function Navbar() {
     return `${base} ${BADGE_STYLES[variant] || BADGE_STYLES.amber}`;
   };
 
+  const notifBadgeCount = (campo) => {
+    const c = notificaciones[campo];
+    return c > 0 ? <span className="text-[10px] font-bold">{c}</span> : null;
+  };
+
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-950/80 backdrop-blur-md border-b border-slate-800 shadow-lg">
+    <>
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-950/80 backdrop-blur-md border-b border-slate-800 shadow-lg">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
@@ -361,7 +440,7 @@ export default function Navbar() {
               <button
                 onClick={() => setSearchOpen(!searchOpen)}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
-                title="Buscar"
+                title="Buscar (Ctrl+K)"
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -465,9 +544,7 @@ export default function Navbar() {
                                   <span className="font-medium text-slate-100 truncate">
                                     {item.label}
                                   </span>
-                                  {item.badge && (
-                                    <span className={badgeStyle(item.badgeVariant)}>{item.badge}</span>
-                                  )}
+                                  {item.badge && notifBadgeCount(getBadgeField(item.badge))}
                                   {itemActive && (
                                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                                   )}
@@ -490,10 +567,24 @@ export default function Navbar() {
             <button
               onClick={() => setSearchOpen(!searchOpen)}
               className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors md:hidden"
-              title="Buscar"
+              title="Buscar (Ctrl+K)"
             >
               <Search className="w-5 h-5" />
             </button>
+
+            <button
+              onClick={() => {}}
+              className={`relative p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors`}
+              title="Notificaciones"
+            >
+              <Bell className="w-5 h-5" />
+              {totalNotif > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-[10px] w-[10px] items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white border border-slate-900">
+                  {totalNotif > 9 ? '9+' : totalNotif}
+                </span>
+              )}
+            </button>
+
             <button
               onClick={logout}
               className="p-2 rounded-md text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
@@ -509,18 +600,22 @@ export default function Navbar() {
             </button>
           </div>
 
-          <div className="hidden md:flex flex-col items-end text-right">
+          <div className="hidden md:flex flex-col items-end text-right gap-1">
             <div className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
               <span className="text-xs font-medium text-slate-400 uppercase tracking-tighter">En línea</span>
             </div>
             <span className="text-sm font-semibold text-slate-200">{user.nombre}</span>
-            <span className="text-xs font-medium uppercase tracking-tighter px-2.5 py-0.5 rounded-md border border-slate-700 bg-slate-800 text-blue-400 shadow-sm shadow-blue-900/20">
+            <button className="flex items-center gap-2 text-xs font-medium uppercase tracking-tighter px-2.5 py-0.5 rounded-md border border-slate-700 bg-slate-800 text-blue-400 shadow-sm shadow-blue-900/20 hover:text-white transition-colors">
+              <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-[10px] font-bold">
+                {iniciales}
+              </div>
               {roleLabels[user.rol] || user.rol}
-            </span>
+            </button>
           </div>
         </div>
       </div>
+    </nav>
     {mobileOpen && (
       <div className="fixed inset-0 z-[60] bg-slate-950/95 backdrop-blur-md" onClick={() => setMobileOpen(false)}>
         <div className="absolute top-0 right-0 p-4 z-[61]">
@@ -539,11 +634,41 @@ export default function Navbar() {
               </div>
               <span className="text-lg font-bold text-white">COMSOFT</span>
             </div>
-            <span className="text-sm font-semibold text-slate-200">{user.nombre}</span>
-            <span className="text-xs font-medium uppercase tracking-tighter px-2 py-0.5 rounded-md border border-slate-700 bg-slate-800 text-blue-400">
-              {roleLabels[user.rol] || user.rol}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold text-slate-200">{user.nombre}</span>
+              <span className="text-xs font-medium uppercase tracking-tighter px-2 py-0.5 rounded-md border border-slate-700 bg-slate-800 text-blue-400">
+                {roleLabels[user.rol] || user.rol}
+              </span>
+            </div>
           </div>
+
+          {totalNotif > 0 && (
+            <div className="mb-6 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20">
+              <span className="text-[10px] font-bold text-rose-400 uppercase tracking-tighter block mb-1">
+                Notificaciones pendientes
+              </span>
+              <div className="space-y-1 text-sm">
+                {notificaciones.ordenesPendientes > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-300">Órdenes pendientes</span>
+                    <span className="bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded text-[10px] font-bold">{notificaciones.ordenesPendientes}</span>
+                  </div>
+                )}
+                {notificaciones.rmaEnTramite > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-300">RMA en trámite</span>
+                    <span className="bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded text-[10px] font-bold">{notificaciones.rmaEnTramite}</span>
+                  </div>
+                )}
+                {notificaciones.cobranzaVencidas > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-300">Cobranza vencida</span>
+                    <span className="bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded text-[10px] font-bold">{notificaciones.cobranzaVencidas}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-1">
             {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
@@ -641,7 +766,16 @@ export default function Navbar() {
         </div>
       </div>
     )}
-
-    </nav>
+    </>
   );
+}
+
+function getBadgeField(badgeLabel) {
+  const map = {
+    Pendientes: 'ordenesPendientes',
+    Vencidos: 'ordenesPendientes',
+    'En trámite': 'rmaEnTramite',
+    Vencidas: 'cobranzaVencidas',
+  };
+  return map[badgeLabel] || 'ordenesPendientes';
 }
