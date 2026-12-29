@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { nominaAPI } from '../../services/api';
+import api from '../../services/api';
 
 export default function NominaPage() {
   const { theme } = useTheme();
@@ -137,9 +138,15 @@ export default function NominaPage() {
     }, { ingresos: 0, egresos: 0, liquido: 0, iessPersonal: 0, iessPatronal: 0 });
   }, [rolesFiltrados]);
 
-  const handlePdf = (id) => {
-    const url = nominaAPI.pdfRol(id);
-    window.open(url, '_blank');
+  const handlePdf = async (id) => {
+    try {
+      const res = await api.get(`/nomina/roles/${id}/pdf`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      window.open(url, '_blank');
+    } catch (err) {
+      console.error('Error descargando PDF:', err);
+      setError('Error descargando el rol de pago PDF');
+    }
   };
 
   return (

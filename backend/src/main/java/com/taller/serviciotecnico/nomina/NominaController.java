@@ -114,7 +114,7 @@ public class NominaController {
     /* ==================== PDF ROL DE PAGO INDIVIDUAL ==================== */
 
     @GetMapping("/roles/{id}/pdf")
-    @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
+    @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','CONTADOR','RECEPCION')")
     public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
         Map<String, Object> rol = nominaService.obtenerRol(id);
         try {
