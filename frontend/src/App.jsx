@@ -80,7 +80,7 @@ function App() {
     <div className="min-h-screen bg-background">
       <AuthExpiredHandler />
       <Navbar />
-      <main className="container mx-auto px-4 pt-20 pb-6">
+      <main className="container mx-auto px-4 pl-[280px] pt-4 pb-6">
         <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />

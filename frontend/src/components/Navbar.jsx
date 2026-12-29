@@ -30,6 +30,7 @@ import {
   Circle,
   X,
   Command,
+  ChevronLeft,
 } from 'lucide-react';
 import { ordenesAPI } from '../services/api';
 import { rmaAPI } from '../services/api';
@@ -304,6 +305,7 @@ export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -446,228 +448,328 @@ export default function Navbar() {
     return map[badgeLabel] || 'ordenesPendientes';
   };
 
+  const sidebarWidth = collapsed ? 64 : 260;
+
   return (
     <>
-      {/* Top floating navbar */}
-      <nav className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[1600px]">
-        <div className="relative bg-slate-950/60 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/20">
-          {/* Gradient accent line */}
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent" />
-          
-          <div className="px-4 sm:px-6">
-            <div className="flex items-center justify-between h-14">
-              {/* Logo */}
-              <div className="flex items-center gap-3 cursor-pointer group" onClick={() => navigate('/')}>
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25 group-hover:shadow-blue-500/40 transition-shadow duration-300">
-                  <Shield className="w-5 h-5 text-white" />
+      {/* Mobile overlay */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[60] lg:hidden" onClick={() => setMobileOpen(false)}>
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] bg-slate-950/95 backdrop-blur-xl border-l border-white/10 shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col">
+            <div className="flex items-center justify-between p-4 border-b border-white/5">
+              <div className="flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${initialsColor()} flex items-center justify-center text-white font-bold`}>
+                  {iniciales}
                 </div>
-                <span className="text-lg font-bold text-white tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-slate-400 hidden sm:block">
-                  COMSOFT
-                </span>
+                <div>
+                  <span className="text-sm font-semibold text-slate-100 block">{user.nombre}</span>
+                  <span className="text-xs text-slate-500">{roleLabels[user.rol] || user.rol}</span>
+                </div>
               </div>
-
-              {/* Desktop nav items */}
-              <div className="hidden lg:flex items-center gap-1 flex-1 justify-center px-4">
-                {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
-                  const ActiveIcon = modulo.Icon;
-                  const isOpen = openDropdown === modulo.id;
-                  const isActive = activeModule === modulo;
-
-                  if (!modulo.dropdown) {
-                    return (
-                      <NavLink
-                        key={modulo.id}
-                        to={modulo.path}
-                        end={modulo.path === '/'}
-                        className={({ isActive: navActive }) =>
-                          `flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                            navActive || isActive
-                              ? 'bg-blue-600/90 text-white shadow-lg shadow-blue-500/25'
-                              : 'text-slate-300 hover:text-white hover:bg-white/5'
-                          }`
-                        }
-                      >
-                        <ActiveIcon className="w-4 h-4" />
-                        <span className="hidden xl:block">{modulo.label}</span>
-                      </NavLink>
-                    );
-                  }
-
+              <button onClick={() => setMobileOpen(false)} className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-1">
+              {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
+                const ActiveIcon = modulo.Icon;
+                const isOpen = openDropdown === modulo.id;
+                const isActive = activeModule === modulo;
+                if (!modulo.dropdown) {
                   return (
-                    <div key={modulo.id} className="relative" ref={isOpen ? dropdownRef : null}>
-                      <button
-                        onClick={(e) => toggleDropdown(modulo.id, e)}
-                        className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                          isActive || isOpen
+                    <NavLink
+                      key={modulo.id}
+                      to={modulo.path}
+                      end={modulo.path === '/'}
+                      onClick={() => setMobileOpen(false)}
+                      className={({ isActive: navActive }) =>
+                        `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
+                          navActive || isActive
                             ? 'bg-blue-600/90 text-white shadow-lg shadow-blue-500/25'
                             : 'text-slate-300 hover:text-white hover:bg-white/5'
-                        }`}
-                      >
-                        <ActiveIcon className="w-4 h-4" />
-                        <span className="hidden xl:block">{modulo.label}</span>
-                        <ChevronRight
-                          className={`w-3 h-3 transition-transform duration-200 ${
-                            isOpen ? 'rotate-90' : ''
-                          }`}
-                        />
-                      </button>
-
-                      {isOpen && (
-                        <div className="absolute z-50 left-1/2 -translate-x-1/2 top-full mt-2 w-[360px] bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl shadow-black/30 p-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                          {modulo.items
-                            .filter((item) => item.roles.includes(user.rol))
-                            .map((item) => {
-                              const ItemIcon = item.Icon;
-                              const itemActive = location.pathname === item.path;
-                              return (
-                                <NavLink
-                                  key={item.id || item.path}
-                                  to={item.path}
-                                  state={item.state}
-                                  onClick={() => setOpenDropdown(null)}
-                                  className={({ isActive: navActive }) =>
-                                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ${
-                                      navActive || itemActive
-                                        ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20'
-                                        : 'text-slate-300 hover:text-white hover:bg-white/5 border border-transparent'
-                                    }`
-                                  }
-                                >
-                                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-800/60 text-slate-400 shrink-0">
-                                    <ItemIcon className="w-4 h-4" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center justify-between">
-                                      <span className="font-medium text-slate-100 truncate">
-                                        {item.label}
-                                      </span>
-                                      {item.badge && notifBadgeCount(getBadgeField(item.badge))}
-                                    </div>
-                                    <span className="text-xs text-slate-500 truncate block">
-                                      {item.subtitle}
-                                    </span>
-                                  </div>
-                                </NavLink>
-                              );
-                            })}
-                        </div>
-                      )}
-                    </div>
+                        }`
+                      }
+                    >
+                      <ActiveIcon className="w-4 h-4" />
+                      {modulo.label}
+                    </NavLink>
                   );
-                })}
-              </div>
-
-              {/* Right side actions */}
-              <div className="flex items-center gap-2">
-                {/* Search button */}
-                <button
-                  onClick={() => setSearchOpen(true)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200 border border-transparent hover:border-white/10"
-                  title="Buscar (Ctrl+K)"
-                >
-                  <Search className="w-4 h-4" />
-                  <span className="hidden md:flex items-center gap-1 text-xs text-slate-500">
-                    <Command className="w-3 h-3" />
-                    <span>K</span>
-                  </span>
-                </button>
-
-                {/* Notifications */}
-                <div className="relative" ref={notifOpen ? notifRef : null}>
-                  <button
-                    onClick={() => setNotifOpen(!notifOpen)}
-                    className="relative p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200"
-                    title="Notificaciones"
-                  >
-                    <Bell className="w-4 h-4" />
-                    {totalNotif > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white border-2 border-slate-950 px-1 animate-pulse">
-                        {totalNotif > 9 ? '9+' : totalNotif}
-                      </span>
+                }
+                return (
+                  <div key={modulo.id} className="border border-white/5 rounded-xl overflow-hidden">
+                    <button
+                      onClick={(e) => toggleDropdown(modulo.id, e)}
+                      className={`flex items-center justify-between w-full px-4 py-3 text-left transition-colors ${
+                        isActive || isOpen ? 'bg-blue-600/20 text-blue-400' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <ActiveIcon className="w-4 h-4" />
+                        <span className="text-sm font-medium">{modulo.label}</span>
+                      </div>
+                      <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />
+                    </button>
+                    {isOpen && (
+                      <div className="bg-white/5 border-t border-white/10 py-2">
+                        {modulo.items.filter((item) => item.roles.includes(user.rol)).map((item) => {
+                          const ItemIcon = item.Icon;
+                          const itemActive = location.pathname === item.path;
+                          return (
+                            <NavLink
+                              key={item.id || item.path}
+                              to={item.path}
+                              state={item.state}
+                              onClick={() => setMobileOpen(false)}
+                              className={({ isActive: navActive }) =>
+                                `flex items-center gap-3 px-6 py-2.5 text-sm transition-all duration-200 ${
+                                  navActive || itemActive
+                                    ? 'bg-blue-600/20 text-blue-400 border-r-2 border-blue-500'
+                                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                                }`
+                              }
+                            >
+                              <ItemIcon className="w-3.5 h-3.5" />
+                              {item.label}
+                            </NavLink>
+                          );
+                        })}
+                      </div>
                     )}
-                  </button>
-
-                  {notifOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-72 bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl shadow-black/30 p-3 animate-in fade-in slide-in-from-top-2 duration-200">
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="text-sm font-semibold text-white">Notificaciones</span>
-                        <span className="text-xs text-slate-500">{totalNotif} pendientes</span>
-                      </div>
-                      <div className="space-y-1">
-                        {notificaciones.ordenesPendientes > 0 && (
-                          <div className="flex items-center justify-between p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer" onClick={() => { navigate('/ordenes'); setNotifOpen(false); }}>
-                            <div className="flex items-center gap-2">
-                              <div className="w-2 h-2 rounded-full bg-amber-400" />
-                              <span className="text-sm text-slate-300">Órdenes pendientes</span>
-                            </div>
-                            <span className="bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded text-xs font-bold">{notificaciones.ordenesPendientes}</span>
-                          </div>
-                        )}
-                        {notificaciones.rmaEnTramite > 0 && (
-                          <div className="flex items-center justify-between p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer" onClick={() => { navigate('/garantias-proveedor'); setNotifOpen(false); }}>
-                            <div className="flex items-center gap-2">
-                              <div className="w-2 h-2 rounded-full bg-blue-400" />
-                              <span className="text-sm text-slate-300">RMA en trámite</span>
-                            </div>
-                            <span className="bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded text-xs font-bold">{notificaciones.rmaEnTramite}</span>
-                          </div>
-                        )}
-                        {notificaciones.cobranzaVencidas > 0 && (
-                          <div className="flex items-center justify-between p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer" onClick={() => { navigate('/cuentas-por-cobrar'); setNotifOpen(false); }}>
-                            <div className="flex items-center gap-2">
-                              <div className="w-2 h-2 rounded-full bg-rose-400" />
-                              <span className="text-sm text-slate-300">Cobranza vencida</span>
-                            </div>
-                            <span className="bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded text-xs font-bold">{notificaciones.cobranzaVencidas}</span>
-                          </div>
-                        )}
-                        {totalNotif === 0 && (
-                          <div className="text-center py-4 text-sm text-slate-500">
-                            Sin notificaciones pendientes
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* User avatar + info */}
-                <div className="hidden md:flex items-center gap-3 pl-3 border-l border-white/10">
-                  <div className="flex flex-col items-end">
-                    <span className="text-sm font-semibold text-slate-200 leading-tight">{user.nombre}</span>
-                    <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">{roleLabels[user.rol] || user.rol}</span>
                   </div>
-                  <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${initialsColor()} flex items-center justify-center text-white text-xs font-bold shadow-lg relative`}>
-                    {iniciales}
-                    <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-slate-950" />
-                  </div>
-                </div>
-
-                {/* Logout */}
-                <button
-                  onClick={logout}
-                  className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all duration-200"
-                  title="Cerrar sesión"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-
-                {/* Mobile menu toggle */}
-                <button
-                  onClick={() => setMobileOpen(!mobileOpen)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200 lg:hidden"
-                >
-                  {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                </button>
-              </div>
+                );
+              })}
+            </div>
+            <div className="p-3 border-t border-white/5">
+              <button
+                onClick={() => { setMobileOpen(false); logout(); }}
+                className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Cerrar sesión
+              </button>
             </div>
           </div>
         </div>
-      </nav>
+      )}
+
+      {/* Left sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-300 w-${sidebarWidth} bg-slate-950/90 backdrop-blur-2xl border-r border-white/10 shadow-2xl shadow-black/20`}
+        style={{ width: sidebarWidth }}
+      >
+        {/* Header */}
+        <div className={`flex items-center justify-between px-4 py-5 border-b border-white/5 shrink-0 ${collapsed ? 'justify-center' : ''}`}>
+          {!collapsed && (
+            <div className="flex items-center gap-3 cursor-pointer group" onClick={() => navigate('/')}>
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25 group-hover:shadow-blue-500/40 transition-shadow duration-300">
+                <Shield className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-lg font-bold text-white tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-slate-400">
+                COMSOFT
+              </span>
+            </div>
+          )}
+          {collapsed && (
+            <div className="flex items-center justify-center w-full cursor-pointer" onClick={() => navigate('/')}>
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
+                <Shield className="w-4 h-4 text-white" />
+              </div>
+            </div>
+          )}
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200"
+            title={collapsed ? 'Expandir' : 'Colapsar'}
+          >
+            {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {/* Search */}
+        {!collapsed && (
+          <div className="px-4 py-3 shrink-0">
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="flex items-center gap-2 w-full px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200 border border-transparent hover:border-white/10 text-sm"
+              title="Buscar (Ctrl+K)"
+            >
+              <Search className="w-4 h-4" />
+              <span className="text-slate-500">Buscar</span>
+            </button>
+          </div>
+        )}
+
+        {/* Nav modules */}
+        <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
+          {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
+            const ActiveIcon = modulo.Icon;
+            const isOpen = openDropdown === modulo.id;
+            const isActive = activeModule === modulo;
+
+            if (!modulo.dropdown) {
+              return (
+                <NavLink
+                  key={modulo.id}
+                  to={modulo.path}
+                  end={modulo.path === '/'}
+                  className={({ isActive: navActive }) =>
+                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                      navActive || isActive
+                        ? 'bg-blue-600/90 text-white shadow-lg shadow-blue-500/25'
+                        : 'text-slate-300 hover:text-white hover:bg-white/5'
+                    }`
+                  }
+                >
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isActive || navActive ? 'bg-white/10' : ''}`}>
+                    <ActiveIcon className={`w-5 h-5 ${isActive || navActive ? 'text-white' : 'text-slate-400'}`} />
+                  </div>
+                  {!collapsed && <span className="text-slate-200">{modulo.label}</span>}
+                </NavLink>
+              );
+            }
+
+            return (
+              <div key={modulo.id} className="relative" ref={isOpen ? dropdownRef : null}>
+                <button
+                  onClick={(e) => toggleDropdown(modulo.id, e)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                    isActive || isOpen
+                      ? 'bg-blue-600/90 text-white shadow-lg shadow-blue-500/25'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isActive || isOpen ? 'bg-white/10' : ''}`}>
+                    <ActiveIcon className={`w-5 h-5 ${isActive || isOpen ? 'text-white' : 'text-slate-400'}`} />
+                  </div>
+                  {!collapsed && <span className="text-slate-200">{modulo.label}</span>}
+                  <ChevronRight
+                    className={`ml-auto w-4 h-4 text-slate-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
+                  />
+                </button>
+
+                {isOpen && !collapsed && (
+                  <div className="ml-8 space-y-0.5 border-l border-white/5 pl-2 py-1 animate-in fade-in slide-in-from-left-2 duration-200">
+                    {modulo.items
+                      .filter((item) => item.roles.includes(user.rol))
+                      .map((item) => {
+                        const ItemIcon = item.Icon;
+                        const itemActive = location.pathname === item.path;
+                        return (
+                          <NavLink
+                            key={item.id || item.path}
+                            to={item.path}
+                            state={item.state}
+                            onClick={() => setOpenDropdown(null)}
+                            className={({ isActive: navActive }) =>
+                              `flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-sm transition-all duration-200 ${
+                                navActive || itemActive
+                                  ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20'
+                                  : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+                              }`
+                            }
+                          >
+                            <div className="w-5 h-5 rounded flex items-center justify-center shrink-0 bg-slate-800/50">
+                              <ItemIcon className="w-3 h-3 text-slate-400" />
+                            </div>
+                            <span className="text-slate-200 truncate">{item.label}</span>
+                            {item.badge && notifBadgeCount(getBadgeField(item.badge))}
+                          </NavLink>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom spacer + user + actions */}
+        <div className="shrink-0 border-t border-white/5 pt-3 px-3">
+          {!collapsed && (
+            <>
+              <div className="flex items-center gap-3 px-2 py-2">
+                <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${initialsColor()} flex items-center justify-center text-white text-xs font-bold shadow-lg relative`}>
+                  {iniciales}
+                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-slate-950" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="text-sm font-semibold text-slate-200 truncate block">{user.nombre}</span>
+                  <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block">{roleLabels[user.rol] || user.rol}</span>
+                </div>
+              </div>
+            </>
+          )}
+          <div className="mt-2 space-y-1">
+            <button
+              onClick={() => setNotifOpen(!notifOpen)}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200 border border-transparent hover:border-white/10 text-sm relative ${notifOpen ? 'bg-white/5' : ''}`}
+              title="Notificaciones"
+            >
+              <Bell className="w-4 h-4" />
+              {totalNotif > 0 && (
+                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white border-2 border-slate-950 px-1 animate-pulse">
+                  {totalNotif > 9 ? '9+' : totalNotif}
+                </span>
+              )}
+            </button>
+            {notifOpen && !collapsed && (
+              <div className="mt-2 space-y-1 px-2 pb-2 animate-in fade-in slide-in-from-left-2 duration-200">
+                <div className="flex items-center justify-between mb-2 px-1">
+                  <span className="text-xs font-semibold text-slate-500 uppercase">Notificaciones</span>
+                  <span className="text-xs text-slate-500">{totalNotif} pendientes</span>
+                </div>
+                <div className="space-y-0.5">
+                  {notificaciones.ordenesPendientes > 0 && (
+                    <div className="flex items-center justify-between p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer" onClick={() => { navigate('/ordenes'); setNotifOpen(false); }}>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-amber-400" />
+                        <span className="text-sm text-slate-300">Órdenes pendientes</span>
+                      </div>
+                      <span className="bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded text-[10px] font-bold">{notificaciones.ordenesPendientes}</span>
+                    </div>
+                  )}
+                  {notificaciones.rmaEnTramite > 0 && (
+                    <div className="flex items-center justify-between p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer" onClick={() => { navigate('/garantias-proveedor'); setNotifOpen(false); }}>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-blue-400" />
+                        <span className="text-sm text-slate-300">RMA en trámite</span>
+                      </div>
+                      <span className="bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded text-[10px] font-bold">{notificaciones.rmaEnTramite}</span>
+                    </div>
+                  )}
+                  {notificaciones.cobranzaVencidas > 0 && (
+                    <div className="flex items-center justify-between p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer" onClick={() => { navigate('/cuentas-por-cobrar'); setNotifOpen(false); }}>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-rose-400" />
+                        <span className="text-sm text-slate-300">Cobranza vencida</span>
+                      </div>
+                      <span className="bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded text-[10px] font-bold">{notificaciones.cobranzaVencidas}</span>
+                    </div>
+                  )}
+                  {totalNotif === 0 && (
+                    <div className="text-center py-2 text-[10px] text-slate-500">
+                      Sin notificaciones pendientes
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            <button
+              onClick={logout}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-rose-400 hover:bg-rose-500/10 transition-all duration-200 text-sm font-medium"
+              title="Cerrar sesión"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className={collapsed ? 'absolute -left-10' : undefined}>Cerrar sesión</span>
+            </button>
+          </div>
+        </div>
+      </aside>
 
       {/* Search overlay modal */}
       {searchOpen && (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh]" onClick={() => setSearchOpen(false)}>
+        <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] lg:hidden" onClick={() => setSearchOpen(false)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div className="relative w-full max-w-xl mx-4" onClick={(e) => e.stopPropagation()}>
             <div className="bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl shadow-black/40 overflow-hidden">
@@ -698,122 +800,14 @@ export default function Navbar() {
         </div>
       )}
 
-      {/* Mobile slide-in menu */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <div className="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] bg-slate-950/95 backdrop-blur-xl border-l border-white/10 shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col">
-            {/* Mobile header */}
-            <div className="flex items-center justify-between p-4 border-b border-white/5">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${initialsColor()} flex items-center justify-center text-white font-bold`}>
-                  {iniciales}
-                </div>
-                <div>
-                  <span className="text-sm font-semibold text-slate-100 block">{user.nombre}</span>
-                  <span className="text-xs text-slate-500">{roleLabels[user.rol] || user.rol}</span>
-                </div>
-              </div>
-              <button onClick={() => setMobileOpen(false)} className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Mobile nav items */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-1">
-              {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
-                const ActiveIcon = modulo.Icon;
-                const isOpen = openDropdown === modulo.id;
-                const isActive = activeModule === modulo;
-
-                if (!modulo.dropdown) {
-                  return (
-                    <NavLink
-                      key={modulo.id}
-                      to={modulo.path}
-                      end={modulo.path === '/'}
-                      onClick={() => setMobileOpen(false)}
-                      className={({ isActive: navActive }) =>
-                        `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                          navActive || isActive
-                            ? 'bg-blue-600/90 text-white shadow-lg shadow-blue-500/25'
-                            : 'text-slate-300 hover:text-white hover:bg-white/5'
-                        }`
-                      }
-                    >
-                      <ActiveIcon className="w-4 h-4" />
-                      {modulo.label}
-                    </NavLink>
-                  );
-                }
-
-                return (
-                  <div key={modulo.id} className="border border-white/5 rounded-xl overflow-hidden">
-                    <button
-                      onClick={(e) => toggleDropdown(modulo.id, e)}
-                      className={`flex items-center justify-between w-full px-4 py-3 text-left transition-colors ${
-                        isActive || isOpen ? 'bg-blue-600/20 text-blue-400' : 'text-slate-300 hover:text-white hover:bg-white/5'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <ActiveIcon className="w-4 h-4" />
-                        <span className="text-sm font-medium">{modulo.label}</span>
-                      </div>
-                      <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />
-                    </button>
-
-                    {isOpen && (
-                      <div className="bg-white/5 border-t border-white/10 py-2">
-                        {modulo.items
-                          .filter((item) => item.roles.includes(user.rol))
-                          .map((item) => {
-                            const ItemIcon = item.Icon;
-                            const itemActive = location.pathname === item.path;
-                            return (
-                              <NavLink
-                                key={item.id || item.path}
-                                to={item.path}
-                                state={item.state}
-                                onClick={() => setMobileOpen(false)}
-                                className={({ isActive: navActive }) =>
-                                  `flex items-center gap-3 px-6 py-2.5 text-sm transition-all duration-200 ${
-                                    navActive || itemActive
-                                      ? 'bg-blue-600/20 text-blue-400 border-r-2 border-blue-500'
-                                      : 'text-slate-400 hover:text-white hover:bg-white/5'
-                                  }`
-                                }
-                              >
-                                <ItemIcon className="w-3.5 h-3.5" />
-                                {item.label}
-                              </NavLink>
-                            );
-                          })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Mobile footer */}
-            <div className="p-3 border-t border-white/5">
-              <button
-                onClick={() => {
-                  setMobileOpen(false);
-                  logout();
-                }}
-                className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                Cerrar sesión
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Spacer for fixed navbar */}
-      <div className="h-20" />
+      {/* Mobile menu toggle */}
+      <button
+        onClick={() => setMobileOpen(!mobileOpen)}
+        className="fixed left-4 top-4 z-[60] lg:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200"
+        aria-label="Abrir menú"
+      >
+        {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+      </button>
     </>
   );
 }
