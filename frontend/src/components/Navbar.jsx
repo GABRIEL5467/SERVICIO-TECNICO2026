@@ -450,7 +450,7 @@ export default function Navbar() {
     <>
       {/* Top floating navbar */}
       <nav className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[1600px]">
-        <div className="relative bg-slate-950/60 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/20 overflow-hidden">
+        <div className="relative bg-slate-950/60 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/20">
           {/* Gradient accent line */}
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent" />
           
