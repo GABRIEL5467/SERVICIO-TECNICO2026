@@ -258,42 +258,30 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
-          <Card className="relative overflow-hidden p-3 bg-blue-600 dark:bg-blue-700 text-white">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-xs text-white/90">Total Productos</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-3">
+          <Card className="relative overflow-hidden px-5 py-3.5 bg-blue-600 dark:bg-blue-700 text-white">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-white/90">Total Productos</span>
               <div className="text-xl font-bold text-white">{repuestos.length}</div>
-            </CardContent>
+            </div>
           </Card>
-          <Card className="relative overflow-hidden p-3 bg-emerald-500 dark:bg-emerald-600 text-white">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-xs text-white/90">Stock Total</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
+          <Card className="relative overflow-hidden px-5 py-3.5 bg-emerald-500 dark:bg-emerald-600 text-white">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-white/90">Stock Total</span>
               <div className="text-xl font-bold text-white">{totalStock}</div>
-            </CardContent>
+            </div>
           </Card>
-          <Card className="relative overflow-hidden p-3 bg-amber-500 dark:bg-amber-600 text-white">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-xs text-white/90">Valor Inventario</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
+          <Card className="relative overflow-hidden px-5 py-3.5 bg-amber-500 dark:bg-amber-600 text-white">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-white/90">Valor Inventario</span>
               <div className="text-xl font-bold text-white">${totalValue.toLocaleString('es-CO')}</div>
-            </CardContent>
+            </div>
           </Card>
-          <Card className="relative overflow-hidden p-3 bg-rose-500 dark:bg-rose-600 text-white">
-            <CardHeader className="pb-1">
-              <CardTitle className={`text-xs font-semibold uppercase tracking-wider text-white/90`}>
-                Bajo Stock
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="text-xl font-bold text-white">
-                {lowStockCount}
-              </div>
-            </CardContent>
+          <Card className="relative overflow-hidden px-5 py-3.5 bg-rose-500 dark:bg-rose-600 text-white">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium uppercase tracking-wider text-white/90">Bajo Stock</span>
+              <div className="text-xl font-bold text-white">{lowStockCount}</div>
+            </div>
           </Card>
         </div>
 
