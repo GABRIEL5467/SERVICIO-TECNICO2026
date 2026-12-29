@@ -1,6 +1,7 @@
 package com.taller.serviciotecnico.contabilidad;
 
 import com.taller.serviciotecnico.model.Factura;
+import com.taller.serviciotecnico.nomina.RolPago;
 import com.taller.serviciotecnico.repository.FacturaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -358,5 +359,103 @@ public class ContabilidadService {
         resp.put("totalHaber", asiento.getTotalHaber());
         resp.put("ok", true);
         return resp;
+    }
+
+    // ---------- Contabilización automática de nómina (partida doble) ----------
+
+    @Transactional
+    public Long contabilizarRolPago(RolPago rol) {
+        if (asientoRepo.existsByOrigenTipoAndOrigenId("NOMINA", rol.getId())) {
+            return asientoRepo.findByOrigenTipoOrderByFechaDesc("NOMINA").stream()
+                    .filter(a -> a.getOrigenId() != null && a.getOrigenId().equals(rol.getId()))
+                    .findFirst()
+                    .map(AsientoContable::getId)
+                    .orElse(null);
+        }
+
+        String numero = "NOM-" + rol.getPeriodoMes().replace("-", "") + "-" + String.format("%04d", rol.getEmpleadoId());
+        java.time.LocalDateTime fecha = java.time.LocalDateTime.now();
+        String glosa = "Nómina " + rol.getPeriodoMes() + " - " + rol.getEmpleadoNombre() + " (" + rol.getEmpleadoCedula() + ")";
+
+        AsientoContable asiento = new AsientoContable(numero, fecha, glosa, "NOMINA", rol.getId());
+
+        BigDecimal sueldoGanado = rol.getSueldoGanado();
+        BigDecimal he = rol.getHorasExtrasBonos();
+        BigDecimal aportePatronal = rol.getAportePatronalIess();
+        BigDecimal iece = rol.getIeceSecap();
+        BigDecimal dt = rol.getDecimoTerceroRol();
+        BigDecimal dc = rol.getDecimoCuartoRol();
+        BigDecimal fr = rol.getFondosReservaRol();
+        BigDecimal provDt = rol.getProvisionDecimoTercero();
+        BigDecimal provDc = rol.getProvisionDecimoCuarto();
+        BigDecimal aportePersonal = rol.getAportePersonalIess();
+        BigDecimal liquido = rol.getLiquidoAPagar();
+
+        List<AsientoDetalle> detalles = new ArrayList<>();
+
+        CuentaContable cSueldos = buscarPorCodigo("6.2.1");
+        CuentaContable cIessPatronal = buscarPorCodigo("6.2.2");
+        CuentaContable cBeneficios = buscarPorCodigo("6.2.3");
+        CuentaContable cIece = buscarPorCodigo("6.2.10");
+
+        BigDecimal debeSueldos = sueldoGanado.add(he);
+        BigDecimal debeBeneficios = dt.add(dc).add(fr).add(provDt).add(provDc);
+
+        if (cSueldos != null && debeSueldos.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cSueldos, debeSueldos, null, "Sueldos y salarios " + rol.getPeriodoMes()));
+        }
+        if (cIessPatronal != null && aportePatronal.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cIessPatronal, aportePatronal, null, "Aporte patronal IESS 11.15%"));
+        }
+        if (cBeneficios != null && debeBeneficios.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cBeneficios, debeBeneficios, null, "Beneficios sociales (décimos, fondos reserva, provisiones)"));
+        }
+        if (cIece != null && iece.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cIece, iece, null, "IECE y SECAP 1.00%"));
+        }
+
+        CuentaContable cSueldosPagar = buscarPorCodigo("2.1.3.01");
+        CuentaContable cIessPagar = buscarPorCodigo("2.1.3.02");
+        CuentaContable cBeneficiosPagar = buscarPorCodigo("2.1.3.03");
+        CuentaContable cIecePagar = buscarPorCodigo("2.1.3.04");
+
+        BigDecimal haberIess = aportePersonal.add(aportePatronal);
+        BigDecimal haberBeneficios = provDt.add(provDc);
+
+        if (cSueldosPagar != null && liquido.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cSueldosPagar, null, liquido, "Sueldos por pagar " + rol.getEmpleadoNombre()));
+        }
+        if (cIessPagar != null && haberIess.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cIessPagar, null, haberIess, "IESS por pagar (personal + patronal)"));
+        }
+        if (cBeneficiosPagar != null && haberBeneficios.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cBeneficiosPagar, null, haberBeneficios, "Provisiones décimos y fondos de reserva"));
+        }
+        if (cIecePagar != null && iece.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cIecePagar, null, iece, "IECE y SECAP por pagar"));
+        }
+
+        BigDecimal totalDebe = detalles.stream()
+                .map(AsientoDetalle::getDebe)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalHaber = detalles.stream()
+                .map(AsientoDetalle::getHaber)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (totalDebe.compareTo(totalHaber) != 0) {
+            throw new IllegalStateException("Asiento de nómina no cuadrado: Debe=" + totalDebe + " Haber=" + totalHaber);
+        }
+
+        asiento.setTotalDebe(totalDebe);
+        asiento.setTotalHaber(totalHaber);
+        asiento.setDetalles(new ArrayList<>());
+        asientoRepo.save(asiento);
+        for (AsientoDetalle dd : detalles) {
+            dd.setAsiento(asiento);
+            asientoDetalleRepo.save(dd);
+        }
+        return asiento.getId();
     }
 }

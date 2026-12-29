@@ -181,7 +181,7 @@ const MODULOS = [
     label: 'Contabilidad',
     Icon: BookOpen,
     roles: ['ADMIN', 'RECEPCION'],
-    paths: ['/contabilidad/plan-cuentas', '/contabilidad/asientos', '/contabilidad/reportes-financieros'],
+    paths: ['/contabilidad/plan-cuentas', '/contabilidad/asientos', '/contabilidad/reportes-financieros', '/contabilidad/nomina'],
     dropdown: true,
     items: [
       {
@@ -209,11 +209,19 @@ const MODULOS = [
         roles: ['ADMIN', 'RECEPCION'],
       },
       {
-        id: 'retenciones',
-        path: '/contabilidad/retenciones',
-        label: 'Retenciones en la Fuente',
-        Icon: Receipt,
-        subtitle: 'Comprobantes de retención de IVA y renta',
+        id: 'reportes-financieros',
+        path: '/contabilidad/reportes-financieros',
+        label: 'Reportes Financieros',
+        Icon: BarChart3,
+        subtitle: 'Estados financieros y libros',
+        roles: ['ADMIN', 'RECEPCION'],
+      },
+      {
+        id: 'nomina',
+        path: '/contabilidad/nomina',
+        label: 'Nómina y Roles de Pago',
+        Icon: WalletCards,
+        subtitle: 'Empleados y roles de pago NIIF',
         roles: ['ADMIN', 'RECEPCION'],
       },
     ],

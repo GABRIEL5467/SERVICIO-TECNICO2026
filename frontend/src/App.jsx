@@ -20,6 +20,7 @@ import AsientosContablesPage from './components/contabilidad/AsientosContablesPa
 import ReportesFinancierosPage from './components/contabilidad/ReportesFinancierosPage';
 import RetencionesPage from './components/contabilidad/RetencionesPage';
 import CobrosPagosPage from './components/contabilidad/CobrosPagosPage';
+import NominaPage from './components/contabilidad/NominaPage';
 import MantenimientoPreventivoPage from './pages/MantenimientoPreventivoPage';
 import GarantiasProveedorPage from './components/inventario/GarantiasProveedorPage';
 import Usuarios from './pages/Usuarios';
@@ -112,6 +113,7 @@ function App() {
           <Route path="/contabilidad/reportes-financieros" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><ReportesFinancierosPage /></ProtectedRole>} />
           <Route path="/contabilidad/retenciones" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><RetencionesPage /></ProtectedRole>} />
           <Route path="/tesoreria/movimientos" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><CobrosPagosPage /></ProtectedRole>} />
+          <Route path="/contabilidad/nomina" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><NominaPage /></ProtectedRole>} />
           <Route path="/garantias-proveedor" element={<ProtectedRoute><GarantiasProveedorPage /></ProtectedRoute>} />
           <Route path="/usuarios" element={<ProtectedRole roles={['ADMIN']}><Usuarios /></ProtectedRole>} />
           <Route path="/configuracion-empresa" element={<ProtectedRole roles={['ADMIN']}><ConfiguracionEmpresa /></ProtectedRole>} />

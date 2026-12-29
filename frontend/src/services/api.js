@@ -158,10 +158,21 @@ export const contabilidadAPI = {
     listar: (buscar, tipo, estado, desde, hasta) => api.get('/tesoreria/movimientos', { params: { buscar, tipo, estado, desde, hasta } }),
     registrar: (data) => api.post('/tesoreria/movimientos', data),
     anular: (id) => api.post(`/tesoreria/movimientos/${id}/anular`),
+  },
+
+  nominaAPI: {
+    listarEmpleados: (buscar) => api.get('/nomina/empleados', { params: { buscar } }),
+    crearEmpleado: (data) => api.post('/nomina/empleados', data),
+    listarRoles: (periodoMes, estado) => api.get('/nomina/roles', { params: { periodoMes, estado } }),
+    procesarEmpleado: (data) => api.post('/nomina/procesar-empleado', data),
+    procesarMes: (periodoMes) => api.post('/nomina/procesar-mes', { periodoMes }),
+    marcarPagado: (id) => api.post(`/nomina/roles/${id}/pagar`),
+    pdfRol: (id) => `${API_BASE_URL}/nomina/roles/${id}/pdf`,
   }};
 
 export const retencionesAPI = contabilidadAPI.retencionesAPI;
 export const tesoreriaAPI = contabilidadAPI.tesoreriaAPI;
+export const nominaAPI = contabilidadAPI.nominaAPI;
 
 export const facturaAPI = {
   emitir: (data) => api.post('/facturas', data),
