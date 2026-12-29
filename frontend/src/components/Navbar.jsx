@@ -621,8 +621,8 @@ export default function Navbar() {
                     }`
                   }
                 >
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isActive || navActive ? 'bg-white/10' : ''}`}>
-                    <ActiveIcon className={`w-5 h-5 ${isActive || navActive ? 'text-white' : 'text-slate-400'}`} />
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isActive ? 'bg-white/10' : ''}`}>
+                    <ActiveIcon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                   </div>
                   <div className="flex-1 text-left whitespace-nowrap">
                     <span className="text-slate-200">{modulo.label}</span>
