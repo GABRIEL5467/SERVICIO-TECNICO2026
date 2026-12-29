@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -14,7 +14,7 @@ import {
   ScanLine,
   Store,
   Receipt,
-CreditCard,
+  CreditCard,
   WalletCards,
   Bot,
   Search,
@@ -26,6 +26,8 @@ CreditCard,
   Settings,
   Shield,
   Calendar,
+  Bell,
+  Circle,
 } from 'lucide-react';
 
 const roleLabels = {
@@ -57,6 +59,8 @@ const MODULOS = [
         Icon: FileText,
         subtitle: 'Ingresos, diagnóstico IA y estados',
         roles: ['ADMIN', 'RECEPCION', 'TECNICO'],
+        badge: 'Pendientes',
+        badgeVariant: 'amber',
       },
       {
         path: '/proformas',
@@ -78,6 +82,8 @@ const MODULOS = [
         Icon: Calendar,
         subtitle: 'Recordatorios post-venta con IA y WhatsApp',
         roles: ['ADMIN', 'RECEPCION', 'TECNICO'],
+        badge: 'Vencidos',
+        badgeVariant: 'rose',
       },
     ],
   },
@@ -134,6 +140,8 @@ const MODULOS = [
         Icon: CreditCard,
         subtitle: 'Cartera, abonos y cronogramas',
         roles: ['ADMIN', 'RECEPCION', 'TECNICO'],
+        badge: 'Vencidas',
+        badgeVariant: 'rose',
       },
       {
         id: 'cobro-ia',
@@ -189,6 +197,8 @@ const MODULOS = [
         Icon: Shield,
         subtitle: 'Envío y seguimiento de equipos en garantía por IMEI/Serie',
         roles: ['ADMIN', 'RECEPCION', 'TECNICO'],
+        badge: 'En trámite',
+        badgeVariant: 'blue',
       },
     ],
   },
@@ -255,7 +265,7 @@ const MODULOS = [
       },
     ],
   },
-{
+  {
     id: 'portal-publico',
     label: 'Portal Público',
     Icon: Globe,
@@ -274,6 +284,12 @@ const MODULOS = [
   },
 ];
 
+const BADGE_STYLES = {
+  amber: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+  rose: 'bg-rose-500/20 text-rose-400 border border-rose-500/30',
+  blue: 'bg-blue-500/20 text-blue-400 border border-blue-500/30',
+};
+
 const isModuleActive = (pathname, paths) =>
   paths.some((p) => pathname === p || pathname.startsWith(p + '/'));
 
@@ -285,6 +301,8 @@ export default function Navbar() {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -302,6 +320,17 @@ export default function Navbar() {
     setOpenDropdown((prev) => (prev === id ? null : id));
   };
 
+  const handleSearch = useCallback(
+    (e) => {
+      e.preventDefault();
+      if (!searchQuery.trim()) return;
+      navigate(`/ordenes?buscar=${encodeURIComponent(searchQuery.trim())}`);
+      setSearchOpen(false);
+      setSearchQuery('');
+    },
+    [searchQuery, navigate]
+  );
+
   if (!user) return null;
 
   const activeModule = MODULOS.find((m) => {
@@ -309,19 +338,56 @@ export default function Navbar() {
     return isModuleActive(location.pathname, m.paths);
   });
 
+  const badgeStyle = (variant) => {
+    const base = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-tighter';
+    return `${base} ${BADGE_STYLES[variant] || BADGE_STYLES.amber}`;
+  };
+
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-950/90 backdrop-blur-md border-b border-slate-800">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-950/80 backdrop-blur-md border-b border-slate-800 shadow-lg">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-            <img
-              src={theme === 'dark' ? '/logo2.webp' : '/logo.webp'}
-              alt="Soporte COMSOFT"
-              className="w-40 h-auto"
-            />
+          <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <Shield className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xl font-bold text-white tracking-tight">COMSOFT</span>
+            </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden md:flex items-center gap-2">
+            <div className="relative flex-1 max-w-md">
+              <button
+                onClick={() => setSearchOpen(!searchOpen)}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                title="Buscar"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+              {searchOpen && (
+                <form onSubmit={handleSearch} className="mt-1 w-full">
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Escape' && setSearchOpen(false)}
+                    placeholder="Buscar órdenes, clientes, IMEI…"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 pl-10 py-2 text-sm text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                    autoFocus
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                    >
+                      <Search className="w-3 h-3" />
+                    </button>
+                  )}
+                </form>
+              )}
+            </div>
             {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
               const ActiveIcon = modulo.Icon;
               const isOpen = openDropdown === modulo.id;
@@ -334,10 +400,10 @@ export default function Navbar() {
                     to={modulo.path}
                     end={modulo.path === '/'}
                     className={({ isActive: navActive }) =>
-                      `flex items-center gap-2 px-2.5 py-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ${
+                      `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
                         navActive || isActive
-                          ? 'bg-blue-600 text-white'
-                          : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                          ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
+                          : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
                       }`
                     }
                   >
@@ -351,10 +417,10 @@ export default function Navbar() {
                 <div key={modulo.id} className="relative group">
                   <button
                     onClick={(e) => toggleDropdown(modulo.id, e)}
-                    className={`flex items-center gap-2 px-2.5 py-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
                       isActive || isOpen
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
                     }`}
                   >
                     <ActiveIcon className="w-4 h-4" />
@@ -369,7 +435,7 @@ export default function Navbar() {
                   {isOpen && (
                     <div
                       ref={dropdownRef}
-                      className="absolute z-50 left-1/2 -translate-x-1/2 top-full mt-1.5 w-[290px] bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-2"
+                      className="absolute z-50 left-1/2 -translate-x-1/2 top-full mt-2 w-[320px] bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-2 animate-in fade-in slide-in-from-top-2 duration-200"
                     >
                       {modulo.items
                         .filter((item) => item.roles.includes(user.rol))
@@ -384,14 +450,14 @@ export default function Navbar() {
                               onClick={() => setOpenDropdown(null)}
                               end={false}
                               className={({ isActive: navActive }) =>
-                                `flex items-center gap-3 px-2.5 py-2 whitespace-nowrap.5 rounded-lg text-sm transition-colors ${
+                                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-200 ${
                                   navActive || itemActive
-                                    ? 'bg-blue-600/30 text-blue-400 border border-blue-500/30'
+                                    ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-sm shadow-blue-900/20'
                                     : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
                                 }`
                               }
                             >
-                              <div className="flex items-center justify-center w-7 h-7 rounded-md bg-slate-800/80 text-slate-400 shrink-0">
+                              <div className="flex items-center justify-center w-7 h-7 rounded-md bg-slate-800/60 text-slate-500 shrink-0">
                                 <ItemIcon className="w-3.5 h-3.5" />
                               </div>
                               <div className="flex-1 min-w-0">
@@ -399,6 +465,9 @@ export default function Navbar() {
                                   <span className="font-medium text-slate-100 truncate">
                                     {item.label}
                                   </span>
+                                  {item.badge && (
+                                    <span className={badgeStyle(item.badgeVariant)}>{item.badge}</span>
+                                  )}
                                   {itemActive && (
                                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                                   )}
@@ -417,13 +486,14 @@ export default function Navbar() {
             })}
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden md:flex flex-col items-end text-right">
-              <span className="text-sm font-semibold text-slate-200">{user.nombre}</span>
-              <span className="text-xs font-medium uppercase tracking-tighter px-2 py-0.5 rounded-md border border-slate-700 bg-slate-800 text-blue-400">
-                {roleLabels[user.rol] || user.rol}
-              </span>
-            </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSearchOpen(!searchOpen)}
+              className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors md:hidden"
+              title="Buscar"
+            >
+              <Search className="w-5 h-5" />
+            </button>
             <button
               onClick={logout}
               className="p-2 rounded-md text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
@@ -433,20 +503,53 @@ export default function Navbar() {
             </button>
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors md:hidden"
             >
               <Menu className="w-5 h-5" />
             </button>
           </div>
+
+          <div className="hidden md:flex flex-col items-end text-right">
+            <div className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              <span className="text-xs font-medium text-slate-400 uppercase tracking-tighter">En línea</span>
+            </div>
+            <span className="text-sm font-semibold text-slate-200">{user.nombre}</span>
+            <span className="text-xs font-medium uppercase tracking-tighter px-2.5 py-0.5 rounded-md border border-slate-700 bg-slate-800 text-blue-400 shadow-sm shadow-blue-900/20">
+              {roleLabels[user.rol] || user.rol}
+            </span>
+          </div>
         </div>
       </div>
+    {mobileOpen && (
+      <div className="fixed inset-0 z-[60] bg-slate-950/95 backdrop-blur-md" onClick={() => setMobileOpen(false)}>
+        <div className="absolute top-0 right-0 p-4 z-[61]">
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="container mx-auto px-4 py-8 max-w-xl">
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <Shield className="w-4 h-4 text-white" />
+              </div>
+              <span className="text-lg font-bold text-white">COMSOFT</span>
+            </div>
+            <span className="text-sm font-semibold text-slate-200">{user.nombre}</span>
+            <span className="text-xs font-medium uppercase tracking-tighter px-2 py-0.5 rounded-md border border-slate-700 bg-slate-800 text-blue-400">
+              {roleLabels[user.rol] || user.rol}
+            </span>
+          </div>
 
-      {mobileOpen && (
-        <div className="md:hidden bg-slate-900 border-b border-slate-800 shadow-2xl z-50">
-          <div className="px-4 py-4 space-y-3">
+          <div className="space-y-1">
             {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
               const ActiveIcon = modulo.Icon;
               const isOpen = openDropdown === modulo.id;
+              const isActive = activeModule === modulo;
 
               if (!modulo.dropdown) {
                 return (
@@ -455,9 +558,11 @@ export default function Navbar() {
                     to={modulo.path}
                     end={modulo.path === '/'}
                     onClick={() => setMobileOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                        isActive ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                    className={({ isActive: navActive }) =>
+                      `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
+                        navActive || isActive
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
                       }`
                     }
                   >
@@ -468,7 +573,7 @@ export default function Navbar() {
               }
 
               return (
-                <div key={modulo.id} className="border border-slate-800 rounded-lg overflow-hidden">
+                <div key={modulo.id} className="border border-slate-800 rounded-xl overflow-hidden mb-2">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -501,15 +606,16 @@ export default function Navbar() {
                               state={item.state}
                               onClick={() => setMobileOpen(false)}
                               className={({ isActive: navActive }) =>
-                                `flex items-center gap-3 px-6 py-2.5 text-left text-xs font-medium transition-colors ${
+                                `flex items-center gap-3 px-6 py-2.5 text-left text-xs font-medium transition-all duration-200 ${
                                   navActive || itemActive
-                                    ? 'bg-blue-600/30 text-blue-400'
+                                    ? 'bg-blue-600/20 text-blue-400 border-r-2 border-blue-500'
                                     : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                                 }`
                               }
                             >
                               <ItemIcon className="w-3 h-3" />
                               {item.label}
+                              {item.badge && <span className="ml-auto text-[10px]">{badgeStyle(item.badgeVariant)}</span>}
                             </NavLink>
                           );
                         })}
@@ -518,22 +624,24 @@ export default function Navbar() {
                 </div>
               );
             })}
+          </div>
 
-            <div className="pt-4 border-t border-slate-800">
-              <button
-                onClick={() => {
-                  setMobileOpen(false);
-                  logout();
-                }}
-                className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                Cerrar sesión
-              </button>
-            </div>
+          <div className="mt-8 pt-6 border-t border-slate-800">
+            <button
+              onClick={() => {
+                setMobileOpen(false);
+                logout();
+              }}
+              className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              Cerrar sesión
+            </button>
           </div>
         </div>
-      )}
+      </div>
+    )}
+
     </nav>
   );
 }
