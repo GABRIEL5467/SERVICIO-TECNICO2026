@@ -312,17 +312,17 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
             <table className="w-full text-left text-sm">
               <thead className="bg-[#111827] border-b border-slate-700/80">
                 <tr>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-slate-400">Producto</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-center text-slate-400">Codigo</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-center text-slate-400">SKU</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-center text-slate-400">Series / IMEI</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-center text-slate-400">Stock</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-right text-slate-400">P. Venta Sin IVA</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-right text-slate-400">PVP Con IVA 15%</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Utilidad $</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Margen %</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Recargo %</th>
-                  <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Acciones</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-slate-400 max-w-[230px]">Producto</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-400">Codigo</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-400 max-w-[115px]">SKU</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-400 max-w-[140px]">Series / IMEI</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-400">Stock</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">P. Venta Sin IVA</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">PVP Con IVA 15%</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Utilidad $</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Margen %</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Recargo %</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400 sticky right-0 bg-[#111827] z-10">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50">
@@ -331,13 +331,13 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                     const isLow = (r.stock || 0) <= LOW_STOCK_THRESHOLD;
                     return (
                       <tr key={r.id} className={`hover:bg-slate-800/30 transition-colors group ${isLow ? 'border-l-2 border-l-red-500 bg-red-950/10' : 'border-b border-slate-800/50'}`}>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400">
+                        <td className="px-2.5 py-2 max-w-[230px]">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 shrink-0">
                               <Box className="w-4 h-4" />
                             </div>
-                            <div>
-                              <p className="font-medium text-slate-200">{r.nombre}</p>
+                            <div className="min-w-0">
+                              <p className="font-medium text-slate-200 truncate">{r.nombre}</p>
                               <p className="text-xs text-slate-500">
                                 #{r.id}
                                 {r.requiereSerie && (
@@ -347,17 +347,17 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-center">
-                          <span className="font-mono text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md">{r.codigo || '-'}</span>
+                        <td className="px-2.5 py-2 text-center">
+                          <span className="font-mono text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded-md">{r.codigo || '-'}</span>
                         </td>
-                        <td className="px-6 py-4 text-center">
-                          <span className="font-mono text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md">{r.sku || '-'}</span>
+                        <td className="px-2.5 py-2 text-center max-w-[115px]">
+                          <span className="font-mono text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded-md truncate block" title={r.sku || ''}>{r.sku || '-'}</span>
                         </td>
-                        <td className="px-6 py-4 text-center">
+                        <td className="px-2.5 py-2 text-center max-w-[140px]">
                           {Boolean(r.seriesDisponibles) && r.seriesDisponibles.length > 0 ? (
                             <div className="flex flex-col items-center justify-center gap-1">
                               {r.seriesDisponibles.slice(0, 3).map((s, si) => (
-                                <span key={si} className="font-mono text-[10px] text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-500/30 truncate w-24" title={s}>{s}</span>
+                                <span key={si} className="font-mono text-[11px] text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-500/30 truncate w-24" title={s}>{s}</span>
                               ))}
                               {r.seriesDisponibles.length > 3 ? (
                                 <span className="text-[10px] text-slate-400">+{r.seriesDisponibles.length - 3}</span>
@@ -369,7 +369,7 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                             <span className="text-[10px] text-slate-500">-</span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-center">
+                        <td className="px-2.5 py-2 text-center">
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${
                             isLow ? 'bg-red-500/20 border-red-500/50 text-red-300' : 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300'
                           }`}>
@@ -377,12 +377,12 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                             {r.stock}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right text-slate-300 tabular-nums">${(r.precioVentaSinIva || 0).toFixed(2)}</td>
-                        <td className="px-6 py-4 text-right text-slate-300 tabular-nums">${(r.precioVentaConIva || 0).toFixed(2)}</td>
-                        <td className="px-6 py-4 text-right text-emerald-300 tabular-nums">${(r.utilidadUsd || 0).toFixed(2)}</td>
-                        <td className="px-6 py-4 text-right text-slate-300 tabular-nums">{(r.margenRealPorcentaje || 0).toFixed(2)}%</td>
-                        <td className="px-6 py-4 text-right text-slate-300 tabular-nums">{(r.recargoCostoPorcentaje || 0).toFixed(2)}%</td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="px-2.5 py-2 text-right text-slate-300 tabular-nums">${(r.precioVentaSinIva || 0).toFixed(2)}</td>
+                        <td className="px-2.5 py-2 text-right text-slate-300 tabular-nums">${(r.precioVentaConIva || 0).toFixed(2)}</td>
+                        <td className="px-2.5 py-2 text-right text-emerald-300 tabular-nums">${(r.utilidadUsd || 0).toFixed(2)}</td>
+                        <td className="px-2.5 py-2 text-right text-slate-300 tabular-nums">{(r.margenRealPorcentaje || 0).toFixed(2)}%</td>
+                        <td className="px-2.5 py-2 text-right text-slate-300 tabular-nums">{(r.recargoCostoPorcentaje || 0).toFixed(2)}%</td>
+                        <td className="px-2.5 py-2 text-right sticky right-0 bg-[#0f172a] z-10">
                           <div className="flex items-center justify-end gap-2">
                             {editing === r.id ? (
                               <>
@@ -413,7 +413,7 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                   })
                 ) : (
                   <tr>
-                    <td colSpan="11" className="px-6 py-12 text-center">
+                    <td colSpan="11" className="px-2.5 py-4 text-center">
                       <div className="flex flex-col items-center gap-3">
                         <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
                           <Box className="w-6 h-6 text-muted-foreground" />
