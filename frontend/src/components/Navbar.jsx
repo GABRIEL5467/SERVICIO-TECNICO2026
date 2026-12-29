@@ -555,7 +555,7 @@ export default function Navbar() {
 
       {/* Left sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-300 w-${sidebarWidth} bg-slate-950/90 backdrop-blur-2xl border-r border-white/10 shadow-2xl shadow-black/20`}
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-300 w-[${sidebarWidth}px] bg-slate-950/90 backdrop-blur-2xl border-r border-white/10 shadow-2xl shadow-black/20 overflow-y-auto sidebar-scroll`}
         style={{ width: sidebarWidth }}
       >
         {/* Header */}
@@ -601,7 +601,7 @@ export default function Navbar() {
         )}
 
         {/* Nav modules */}
-        <div className="flex-1 overflow-y-auto sidebar-scroll px-1 py-1 space-y-0.5">
+        <div className="flex-1 sidebar-scroll px-1 py-1 space-y-0.5">
           {MODULOS.filter((m) => m.roles.includes(user.rol)).map((modulo) => {
             const ActiveIcon = modulo.Icon;
             const isOpen = openDropdown === modulo.id;
