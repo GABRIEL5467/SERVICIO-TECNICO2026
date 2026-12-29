@@ -1,15 +1,69 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+import { useToast } from './components/ui/Toast';
 import Login from './pages/Login';
+import ConsultaOrdenPublicaPage from './pages/publico/ConsultaOrdenPublicaPage';
 import Dashboard from './pages/Dashboard';
 import Ordenes from './pages/Ordenes';
+import Clientes from './pages/Clientes';
 import Repuestos from './pages/Repuestos';
+import EscanerFacturaProveedor from './components/ia/EscanerFacturaProveedor';
+import PuntoVentaPos from './components/facturacion/PuntoVentaPos';
+import HistorialFacturasVenta from './components/facturacion/HistorialFacturasVenta';
+import CuentasPorCobrarPage from './components/facturacion/CuentasPorCobrarPage';
+import GastosPage from './pages/GastosPage';
 import Proformas from './pages/Proformas';
+import GarantiasPage from './pages/GarantiasPage';
+import KardexPage from './pages/KardexPage';
+import MantenimientoPreventivoPage from './pages/MantenimientoPreventivoPage';
+import GarantiasProveedorPage from './components/inventario/GarantiasProveedorPage';
 import Usuarios from './pages/Usuarios';
 import Reportes from './pages/Reportes';
+import PredictorComprasCard from './components/ia/PredictorComprasCard';
+import AnalistaNegocioChat from './components/ia/AnalistaNegocioChat';
 import Tools from './pages/Tools';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
+import CierresCajaPage from './pages/CierresCajaPage';
+import React, { useEffect } from 'react';
+
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return <div className="p-6 bg-slate-950 min-h-screen pt-20 text-rose-300">{String(this.state.error || 'Error de renderizado')}</div>;
+    }
+    return this.props.children;
+  }
+}
+
+function AuthExpiredHandler() {
+  const { logout } = useAuth();
+  const { addToast } = useToast();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const handler = () => {
+      logout();
+      addToast({
+        title: 'Sesion expirada',
+        description: 'Tu sesion ha expirado. Por favor inicia sesion de nuevo.',
+        variant: 'warning',
+      });
+      navigate('/login', { replace: true });
+    };
+    window.addEventListener('auth:expired', handler);
+    return () => window.removeEventListener('auth:expired', handler);
+  }, [logout, addToast, navigate]);
+
+  return null;
+}
 
 function App() {
   const { loading } = useAuth();
@@ -24,23 +78,39 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background">
+      <AuthExpiredHandler />
       <Navbar />
-      <main className="container mx-auto px-4 py-6">
+      <main className="container mx-auto px-4 pt-20 pb-6">
+        <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/consulta-orden" element={<ConsultaOrdenPublicaPage />} />
           <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/ordenes" element={<ProtectedRoute><Ordenes /></ProtectedRoute>} />
+          <Route path="/clientes" element={<ProtectedRoute><Clientes /></ProtectedRoute>} />
           <Route path="/repuestos" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><Repuestos /></ProtectedRole>} />
+          <Route path="/escaner-factura" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><EscanerFacturaProveedor /></ProtectedRole>} />
+          <Route path="/pos" element={<ProtectedRoute><PuntoVentaPos /></ProtectedRoute>} />
+          <Route path="/facturas" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><HistorialFacturasVenta /></ProtectedRole>} />
+          <Route path="/cuentas-por-cobrar" element={<ProtectedRole roles={['ADMIN', 'RECEPCION', 'TECNICO']}><CuentasPorCobrarPage /></ProtectedRole>} />
+          <Route path="/cierres-caja" element={<ProtectedRole roles={['ADMIN', 'RECEPCION', 'TECNICO']}><CierresCajaPage /></ProtectedRole>} />
+          <Route path="/gastos" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><GastosPage /></ProtectedRole>} />
           <Route path="/proformas" element={<ProtectedRoute><Proformas /></ProtectedRoute>} />
+          <Route path="/garantias" element={<ProtectedRoute><GarantiasPage /></ProtectedRoute>} />
+          <Route path="/mantenimiento-preventivo" element={<ProtectedRoute><MantenimientoPreventivoPage /></ProtectedRoute>} />
+          <Route path="/kardex" element={<ProtectedRoute><KardexPage /></ProtectedRoute>} />
+          <Route path="/garantias-proveedor" element={<ProtectedRoute><GarantiasProveedorPage /></ProtectedRoute>} />
           <Route path="/usuarios" element={<ProtectedRole roles={['ADMIN']}><Usuarios /></ProtectedRole>} />
           <Route path="/reportes" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><Reportes /></ProtectedRole>} />
+          <Route path="/analista-negocio" element={<ProtectedRole roles={['ADMIN']}><AnalistaNegocioChat /></ProtectedRole>} />
+          <Route path="/predictor-compras" element={<ProtectedRole roles={['ADMIN']}><PredictorComprasCard /></ProtectedRole>} />
           <Route path="/herramientas" element={<ProtectedRole roles={['ADMIN']}><Tools /></ProtectedRole>} />
         </Routes>
+        </ErrorBoundary>
       </main>
     </div>
   );
 }
-
 function ProtectedRole({ roles, children }) {
   const { user, loading } = useAuth();
   if (loading) {

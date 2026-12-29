@@ -1,5 +1,6 @@
 package com.taller.serviciotecnico.controller;
 
+import com.taller.serviciotecnico.dto.AprobarProformaConSeriesRequest;
 import com.taller.serviciotecnico.dto.ProformaRequest;
 import com.taller.serviciotecnico.dto.ProformaResponse;
 import com.taller.serviciotecnico.service.PdfService;
@@ -56,6 +57,14 @@ public class ProformaController {
 		return ResponseEntity.ok(response);
 	}
 
+	@PutMapping("/{id}/aprobar-con-series")
+	public ResponseEntity<ProformaResponse> aprobarConSeries(@PathVariable Long id,
+															@RequestBody AprobarProformaConSeriesRequest request,
+															@AuthenticationPrincipal UserDetails userDetails) {
+		ProformaResponse response = proformaService.aprobarConSeries(id, request, userDetails.getUsername());
+		return ResponseEntity.ok(response);
+	}
+
 	@PutMapping("/{id}/rechazar")
 	public ResponseEntity<ProformaResponse> rechazar(@PathVariable Long id,
 													 @AuthenticationPrincipal UserDetails userDetails) {
@@ -71,12 +80,18 @@ public class ProformaController {
 
 	@GetMapping("/{id}/pdf")
 	public ResponseEntity<ByteArrayResource> pdfProforma(@PathVariable Long id) {
-		Proforma proforma = proformaService.buscarPorIdInternal(id);
+		Proforma proforma = proformaService.buscarPorIdConOrden(id);
 		byte[] pdf = pdfService.generarProforma(proforma);
+
+		String cedula = proforma.getOrden() != null && proforma.getOrden().getClienteCedula() != null
+				? proforma.getOrden().getClienteCedula().trim().replaceAll("\\s+", "")
+				: "sin-cedula";
+		Long ordenId = proforma.getOrden() != null ? proforma.getOrden().getId() : proforma.getId();
+		String filename = "proforma-PRO-" + cedula + "-ORD-" + ordenId + ".pdf";
 
 		ByteArrayResource resource = new ByteArrayResource(pdf);
 		return ResponseEntity.ok()
-				.header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=proforma-" + proforma.getNumero() + ".pdf")
+				.header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
 				.contentType(MediaType.APPLICATION_PDF)
 				.contentLength(pdf.length)
 				.body(resource);

@@ -77,6 +77,21 @@ public class OrdenServicio {
 	@Column(name = "equipo_estado_fisico", length = 200)
 	private String equipoEstadoFisico;
 
+	@Column(name = "chk_enciende", nullable = false)
+	private boolean chkEnciende = false;
+
+	@Column(name = "chk_pantalla_intacta", nullable = false)
+	private boolean chkPantallaIntacta = false;
+
+	@Column(name = "chk_carcasa_sin_golpes", nullable = false)
+	private boolean chkCarcasaSinGolpes = false;
+
+	@Column(name = "chk_tornillos_completos", nullable = false)
+	private boolean chkTornillosCompletos = false;
+
+	@Column(name = "chk_cliente_respaldo", nullable = false)
+	private boolean chkClienteRespaldo = false;
+
 	@NotNull
 	@Enumerated(EnumType.STRING)
 	@Column(name = "estado", nullable = false, length = 20)
@@ -94,6 +109,12 @@ public class OrdenServicio {
 
 	@Column(name = "observaciones", length = 1000)
 	private String observaciones;
+
+	@Column(name = "fecha_ultimo_recordatorio_mantenimiento")
+	private LocalDateTime fechaUltimoRecordatorioMantenimiento;
+
+	@Column(name = "recordatorio_mantenimiento_descartado")
+	private Boolean recordatorioMantenimientoDescartado = false;
 
 	@OneToMany(mappedBy = "orden", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
 	private List<OrdenRepuesto> ordenRepuestos = new ArrayList<>();
@@ -213,6 +234,46 @@ public class OrdenServicio {
 		this.equipoEstadoFisico = equipoEstadoFisico;
 	}
 
+	public boolean isChkEnciende() {
+		return chkEnciende;
+	}
+
+	public void setChkEnciende(boolean chkEnciende) {
+		this.chkEnciende = chkEnciende;
+	}
+
+	public boolean isChkPantallaIntacta() {
+		return chkPantallaIntacta;
+	}
+
+	public void setChkPantallaIntacta(boolean chkPantallaIntacta) {
+		this.chkPantallaIntacta = chkPantallaIntacta;
+	}
+
+	public boolean isChkCarcasaSinGolpes() {
+		return chkCarcasaSinGolpes;
+	}
+
+	public void setChkCarcasaSinGolpes(boolean chkCarcasaSinGolpes) {
+		this.chkCarcasaSinGolpes = chkCarcasaSinGolpes;
+	}
+
+	public boolean isChkTornillosCompletos() {
+		return chkTornillosCompletos;
+	}
+
+	public void setChkTornillosCompletos(boolean chkTornillosCompletos) {
+		this.chkTornillosCompletos = chkTornillosCompletos;
+	}
+
+	public boolean isChkClienteRespaldo() {
+		return chkClienteRespaldo;
+	}
+
+	public void setChkClienteRespaldo(boolean chkClienteRespaldo) {
+		this.chkClienteRespaldo = chkClienteRespaldo;
+	}
+
 	public EstadoOrden getEstado() {
 		return estado;
 	}
@@ -259,5 +320,21 @@ public class OrdenServicio {
 
 	public void setOrdenRepuestos(List<OrdenRepuesto> ordenRepuestos) {
 		this.ordenRepuestos = ordenRepuestos;
+	}
+
+	public LocalDateTime getFechaUltimoRecordatorioMantenimiento() {
+		return fechaUltimoRecordatorioMantenimiento;
+	}
+
+	public void setFechaUltimoRecordatorioMantenimiento(LocalDateTime fechaUltimoRecordatorioMantenimiento) {
+		this.fechaUltimoRecordatorioMantenimiento = fechaUltimoRecordatorioMantenimiento;
+	}
+
+	public Boolean getRecordatorioMantenimientoDescartado() {
+		return recordatorioMantenimientoDescartado;
+	}
+
+	public void setRecordatorioMantenimientoDescartado(Boolean recordatorioMantenimientoDescartado) {
+		this.recordatorioMantenimientoDescartado = recordatorioMantenimientoDescartado;
 	}
 }

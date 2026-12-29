@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
@@ -49,7 +51,17 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
 	}
 
-	@ExceptionHandler(MethodArgumentNotValidException.class)
+	@ExceptionHandler(ExpiredJwtException.class)
+public ResponseEntity<ErrorResponse> handleExpiredJwt(ExpiredJwtException ex, HttpServletRequest request) {
+	ErrorResponse error = new ErrorResponse(401, "Unauthorized", "Tu sesion ha expirado. Por favor inicia sesion de nuevo.", request.getRequestURI());
+	return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+}
+
+@ExceptionHandler(JwtException.class)
+public ResponseEntity<ErrorResponse> handleJwt(JwtException ex, HttpServletRequest request) {
+	ErrorResponse error = new ErrorResponse(401, "Unauthorized", "Token invalido. Por favor inicia sesion de nuevo.", request.getRequestURI());
+	return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+}
 	public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
 		Map<String, String> errors = new HashMap<>();
 		ex.getBindingResult().getAllErrors().forEach((error) -> {

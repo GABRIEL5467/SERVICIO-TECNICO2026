@@ -1,5 +1,7 @@
 package com.taller.serviciotecnico.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taller.serviciotecnico.dto.DiagnosticoIARequest;
 import com.taller.serviciotecnico.dto.DiagnosticoIAResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,6 +11,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class OllamaService {
@@ -20,53 +24,99 @@ public class OllamaService {
 	private String ollamaModel;
 
 	private final HttpClient httpClient = HttpClient.newHttpClient();
+	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	public DiagnosticoIAResponse generarDiagnostico(DiagnosticoIARequest request) {
 		String prompt = construirPrompt(request);
 
-		String jsonBody = """
-				{
-				  "model": "%s",
-				  "messages": [
-					{
-					  "role": "user",
-					  "content": "%s"
-					}
-				  ],
-				  "stream": false,
-				  "format": "json"
-				}
-				""".formatted(ollamaModel, escaparJson(prompt));
-
-		HttpRequest httpRequest = HttpRequest.newBuilder()
-				.uri(URI.create(ollamaHost + "/api/chat"))
-				.header("Content-Type", "application/json")
-				.POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-				.timeout(java.time.Duration.ofSeconds(120))
-				.build();
-
 		try {
+			String jsonBody = objectMapper.writeValueAsString(Map.of(
+					"model", ollamaModel,
+					"messages", List.of(Map.of("role", "user", "content", prompt)),
+					"stream", false,
+					"format", "json"
+			));
+
+			HttpRequest httpRequest = HttpRequest.newBuilder()
+					.uri(URI.create(ollamaHost + "/api/chat"))
+					.header("Content-Type", "application/json")
+					.POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+					.timeout(java.time.Duration.ofSeconds(120))
+					.build();
+
 			HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
 			String body = response.body();
 
-			DiagnosticoIAResponse resultado = new DiagnosticoIAResponse();
-			String contenido = extraerContenidoRespuesta(body);
+			JsonNode root = objectMapper.readTree(body);
+			JsonNode message = root.path("message");
+			String contenido = message.path("content").asText("");
 
-			// Intentar parsear el JSON devuelto por el modelo
-			try {
-				resultado = parsearJsonDiagnostico(contenido);
-			} catch (Exception e) {
-				// Si no es JSON válido, envolvemos el texto en diagnosticoFormal
-				resultado.setDiagnosticoFormal(contenido);
-				resultado.setMensajeWhatsapp("Gracias por confiar en nosotros. Su orden ha sido registrada y está siendo revisada por nuestro equipo técnico.");
-				resultado.setGuiaTecnico("1. Verificar equipo al recibirlo.\n2. Realizar pruebas de funcionamiento.\n3. Entregar al cliente con reporte de servicio.");
-				resultado.setRepuestosSugeridos(java.util.List.of("Mantenimiento preventivo / Mano de obra"));
+			if (contenido.isBlank()) {
+				return fallback("Sin respuesta del modelo de IA.");
 			}
 
-			return resultado;
+			try {
+				return parsearDiagnostico(contenido);
+			} catch (Exception e) {
+				return fallback(contenido);
+			}
 		} catch (Exception e) {
 			throw new RuntimeException("Error comunicando con Ollama: " + e.getMessage(), e);
 		}
+	}
+
+	private DiagnosticoIAResponse parsearDiagnostico(String contenido) throws Exception {
+		try {
+			return objectMapper.readValue(contenido, DiagnosticoIAResponse.class);
+		} catch (Exception ignored) {
+			// el modelo pudo devolver el JSON como string (doble encircled)
+			JsonNode root = objectMapper.readTree(contenido);
+			if (root.isTextual()) {
+				root = objectMapper.readTree(root.asText());
+			}
+			if (root.isObject()) {
+				DiagnosticoIAResponse r = new DiagnosticoIAResponse();
+				r.setDiagnosticoFormal(root.path("diagnosticoFormal").asText(""));
+				r.setMensajeWhatsapp(root.path("mensajeWhatsapp").asText(""));
+				r.setGuiaTecnico(textoGuia(root.path("guiaTecnico")));
+				r.setRepuestosSugeridos(listaStrings(root.path("repuestosSugeridos")));
+				if (r.getDiagnosticoFormal().isBlank() && r.getMensajeWhatsapp().isBlank()
+						&& r.getGuiaTecnico().isBlank() && r.getRepuestosSugeridos().isEmpty()) {
+					throw new IllegalArgumentException("JSON sin datos esperados");
+				}
+				return r;
+			}
+		}
+		throw new IllegalArgumentException("Respuesta de Ollama no reconocible");
+	}
+
+	private String textoGuia(JsonNode nodo) {
+		if (nodo == null || nodo.isMissingNode() || nodo.isNull()) return "";
+		if (nodo.isArray()) {
+			StringBuilder sb = new StringBuilder();
+			for (JsonNode item : nodo) {
+				if (sb.length() > 0) sb.append("\n");
+				sb.append(item.asText(""));
+			}
+			return sb.toString();
+		}
+		return nodo.asText("");
+	}
+
+	private List<String> listaStrings(JsonNode nodo) {
+		List<String> out = new java.util.ArrayList<>();
+		if (nodo == null || !nodo.isArray()) return out;
+		for (JsonNode item : nodo) out.add(item.asText(""));
+		return out;
+	}
+
+	private DiagnosticoIAResponse fallback(String contenido) {
+		DiagnosticoIAResponse resultado = new DiagnosticoIAResponse();
+		resultado.setDiagnosticoFormal(contenido);
+		resultado.setMensajeWhatsapp("Gracias por confiar en nosotros. Su orden ha sido registrada y está siendo revisada por nuestro equipo técnico.");
+		resultado.setGuiaTecnico("1. Verificar equipo al recibirlo.\n2. Realizar pruebas de funcionamiento.\n3. Entregar al cliente con reporte de servicio.");
+		resultado.setRepuestosSugeridos(List.of("Mantenimiento preventivo / Mano de obra"));
+		return resultado;
 	}
 
 	private String construirPrompt(DiagnosticoIARequest request) {
@@ -95,103 +145,5 @@ public class OllamaService {
 				"- Nunca inventes fallas que no tengan relación con los datos proporcionados.\n" +
 				"- Si las notas del técnico están vacías, basa el análisis en la falla reportada por el cliente indicando que se trata de un diagnóstico preliminar sujeto a revisión interna.\n" +
 				"- Mantén un tono objetivo, honesto y enfocado en generar confianza en el cliente.";
-	}
-
-	private String extraerContenidoRespuesta(String body) {
-		// Ollama devuelve: {"model":"...","created_at":"...","message":{"role":"assistant","content":"..."},"done":true}
-		int start = body.indexOf("\"content\"");
-		if (start < 0) return body;
-		start = body.indexOf(':', start);
-		if (start < 0) return body;
-		start++;
-		while (start < body.length() && (body.charAt(start) == ' ' || body.charAt(start) == '\n' || body.charAt(start) == '\r' || body.charAt(start) == '"')) {
-			if (body.charAt(start) == '"') {
-				start++;
-				break;
-			}
-			start++;
-		}
-		int end = body.lastIndexOf('"');
-		if (end <= start) return body;
-		return body.substring(start, end);
-	}
-
-	private DiagnosticoIAResponse parsearJsonDiagnostico(String json) {
-		DiagnosticoIAResponse r = new DiagnosticoIAResponse();
-
-		r.setDiagnosticoFormal(extraerCampo(json, "diagnosticoFormal"));
-		r.setMensajeWhatsapp(extraerCampo(json, "mensajeWhatsapp"));
-		r.setGuiaTecnico(extraerCampo(json, "guiaTecnico"));
-		r.setRepuestosSugeridos(extraerArreglo(json, "repuestosSugeridos"));
-
-		return r;
-	}
-
-	private String extraerCampo(String json, String campo) {
-		String clave = "\"" + campo + "\"";
-		int idx = json.indexOf(clave);
-		if (idx < 0) return "";
-		int dosPuntos = json.indexOf(':', idx);
-		if (dosPuntos < 0) return "";
-		int i = dosPuntos + 1;
-		while (i < json.length() && (json.charAt(i) == ' ' || json.charAt(i) == '\n' || json.charAt(i) == '\r' || json.charAt(i) == '\t' || json.charAt(i) == '"')) {
-			if (json.charAt(i) == '"') {
-				i++;
-				break;
-			}
-			i++;
-		}
-		int fin = i;
-		int nivel = 0;
-		boolean enString = false;
-		for (; i < json.length(); i++) {
-			char c = json.charAt(i);
-			if (enString) {
-				if (c == '\\') { i++; continue; }
-				if (c == '"') enString = false;
-			} else {
-				if (c == '"') enString = true;
-				else if (c == '{' || c == '[') nivel++;
-				else if (c == '}' || c == ']') { if (--nivel < 0) break; }
-				else if (c == ',' && nivel == 0) break;
-			}
-			fin = i + 1;
-		}
-		String valor = json.substring(i, fin).trim();
-		if (valor.startsWith("\"") && valor.endsWith("\"")) {
-			valor = valor.substring(1, valor.length() - 1);
-		}
-		return valor.replace("\\n", "\n").replace("\\\"", "\"");
-	}
-
-	private java.util.List<String> extraerArreglo(String json, String campo) {
-		java.util.List<String> lista = new java.util.ArrayList<>();
-		String clave = "\"" + campo + "\"";
-		int idx = json.indexOf(clave);
-		if (idx < 0) return lista;
-		int corchete = json.indexOf('[', idx);
-		if (corchete < 0) return lista;
-		int fin = json.indexOf(']', corchete);
-		if (fin < 0) return lista;
-		String interior = json.substring(corchete + 1, fin);
-		String[] partes = interior.split(",");
-		for (String p : partes) {
-			String item = p.trim();
-			if (item.startsWith("\"") && item.endsWith("\"")) {
-				item = item.substring(1, item.length() - 1);
-			}
-			if (!item.isBlank()) {
-				lista.add(item.replace("\\\"", "\""));
-			}
-		}
-		return lista;
-	}
-
-	private String escaparJson(String texto) {
-		return texto.replace("\\", "\\\\")
-				.replace("\"", "\\\"")
-				.replace("\n", "\\n")
-				.replace("\r", "\\r")
-				.replace("\t", "\\t");
 	}
 }

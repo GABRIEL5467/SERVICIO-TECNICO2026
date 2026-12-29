@@ -17,6 +17,11 @@ public class OrdenServicioRequest {
 	private String equipoNumeroSerie;
 	private String equipoAccesorios;
 	private String equipoEstadoFisico;
+	private boolean chkEnciende;
+	private boolean chkPantallaIntacta;
+	private boolean chkCarcasaSinGolpes;
+	private boolean chkTornillosCompletos;
+	private boolean chkClienteRespaldo;
 	private String observaciones;
 	private List<OrdenRepuestoItemRequest> repuestos;
 
@@ -47,6 +52,16 @@ public class OrdenServicioRequest {
 	public void setEquipoAccesorios(String equipoAccesorios) { this.equipoAccesorios = equipoAccesorios; }
 	public String getEquipoEstadoFisico() { return equipoEstadoFisico; }
 	public void setEquipoEstadoFisico(String equipoEstadoFisico) { this.equipoEstadoFisico = equipoEstadoFisico; }
+	public boolean isChkEnciende() { return chkEnciende; }
+	public void setChkEnciende(boolean chkEnciende) { this.chkEnciende = chkEnciende; }
+	public boolean isChkPantallaIntacta() { return chkPantallaIntacta; }
+	public void setChkPantallaIntacta(boolean chkPantallaIntacta) { this.chkPantallaIntacta = chkPantallaIntacta; }
+	public boolean isChkCarcasaSinGolpes() { return chkCarcasaSinGolpes; }
+	public void setChkCarcasaSinGolpes(boolean chkCarcasaSinGolpes) { this.chkCarcasaSinGolpes = chkCarcasaSinGolpes; }
+	public boolean isChkTornillosCompletos() { return chkTornillosCompletos; }
+	public void setChkTornillosCompletos(boolean chkTornillosCompletos) { this.chkTornillosCompletos = chkTornillosCompletos; }
+	public boolean isChkClienteRespaldo() { return chkClienteRespaldo; }
+	public void setChkClienteRespaldo(boolean chkClienteRespaldo) { this.chkClienteRespaldo = chkClienteRespaldo; }
 	public String getObservaciones() { return observaciones; }
 	public void setObservaciones(String observaciones) { this.observaciones = observaciones; }
 	public List<OrdenRepuestoItemRequest> getRepuestos() { return repuestos; }

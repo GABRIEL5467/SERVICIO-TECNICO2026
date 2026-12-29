@@ -30,8 +30,8 @@ public class SecurityConfig {
 	private final JwtAuthFilter jwtAuthFilter;
 	private final UserDetailsService userDetailsService;
 
-	@Value("${cors.allowed.origins:http://localhost:3001,http://localhost:5173}")
-	private String[] allowedOrigins;
+	@Value("#{'${cors.allowed.origins:http://localhost,http://localhost:3001,http://localhost:5173}'.split(',')}")
+	private List<String> allowedOrigins;
 
 	public SecurityConfig(JwtAuthFilter jwtAuthFilter, UserDetailsService userDetailsService) {
 		this.jwtAuthFilter = jwtAuthFilter;
@@ -58,9 +58,15 @@ public class SecurityConfig {
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
+						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 						.requestMatchers("/api/auth/**").permitAll()
+						.requestMatchers("/api/webhook/whatsapp").permitAll()
 						.requestMatchers("/api/ordenes/**/pdf").permitAll()
 						.requestMatchers("/api/proformas/**/pdf").permitAll()
+						.requestMatchers("/api/cartera/corte-caja/pdf").hasAnyRole("ADMIN", "ADMINISTRADOR", "RECEPCION")
+						.requestMatchers(HttpMethod.POST, "/api/cartera/corte-caja").hasAnyRole("ADMIN", "ADMINISTRADOR", "RECEPCION")
+						.requestMatchers("/api/publico/consulta-orden").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/publico/consulta-orden/aprobar-proforma").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/ordenes").hasAnyRole("ADMIN", "RECEPCION", "TECNICO")
 						.requestMatchers(HttpMethod.GET, "/api/ordenes/{id}").hasAnyRole("ADMIN", "RECEPCION", "TECNICO")
 						.requestMatchers(HttpMethod.POST, "/api/ordenes").hasAnyRole("ADMIN", "RECEPCION")
@@ -75,8 +81,9 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.DELETE, "/api/proformas/{id}").hasAnyRole("ADMIN", "RECEPCION")
 						.requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 						.requestMatchers("/api/reportes/**").hasAnyRole("ADMIN", "RECEPCION")
-						.requestMatchers("/api/dashboard/**").hasAnyRole("ADMIN", "RECEPCION")
-						.requestMatchers("/api/tools/**").hasRole("ADMIN")
+						.requestMatchers("/api/dashboard/stats").hasAnyRole("ADMIN", "RECEPCION", "TECNICO")
+						.requestMatchers(HttpMethod.DELETE, "/api/inventario/facturas-compra/*").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.POST, "/api/ia/**").hasAnyRole("ADMIN", "RECEPCION", "TECNICO")
 						.anyRequest().authenticated()
 				)
 				.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
@@ -87,7 +94,7 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(Arrays.asList(allowedOrigins));
+		configuration.setAllowedOriginPatterns(List.of("http://localhost", "http://localhost:*", "http://localhost:3001", "http://localhost:5173"));
 		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(Arrays.asList("*"));
 		configuration.setAllowCredentials(true);

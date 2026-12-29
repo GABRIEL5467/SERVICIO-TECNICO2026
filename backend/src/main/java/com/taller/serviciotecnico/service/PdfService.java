@@ -157,6 +157,8 @@ public class PdfService {
 			descTable.addCell(descCell);
 			document.add(descTable);
 
+			addChecklistRecepcion(document, orden);
+
 			addSectionHeader(document, "REPUESTOS ASIGNADOS");
 			PdfPTable itemsTable = new PdfPTable(5);
 			itemsTable.setWidthPercentage(100);
@@ -452,6 +454,29 @@ public class PdfService {
 		document.add(box);
 	}
 
+	private void addChecklistRecepcion(Document document, OrdenServicio orden) throws DocumentException {
+		addSectionHeader(document, "CHECKLIST DE ESTADO FÍSICO Y SEGURIDAD (INGRESO)");
+		PdfPTable table = new PdfPTable(1);
+		table.setWidthPercentage(100);
+		addChecklistItem(table, "Enciende", orden.isChkEnciende());
+		addChecklistItem(table, "Pantalla intacta", orden.isChkPantallaIntacta());
+		addChecklistItem(table, "Carcasa sin golpes", orden.isChkCarcasaSinGolpes());
+		addChecklistItem(table, "Tornillos completos", orden.isChkTornillosCompletos());
+		addChecklistItem(table, "Cliente respaldó información", orden.isChkClienteRespaldo());
+		document.add(table);
+
+		Paragraph pwd = new Paragraph("Contraseña/patrón de prueba: Registrado en sistema", SMALL_FONT);
+		pwd.setSpacingBefore(4);
+		document.add(pwd);
+	}
+
+	private void addChecklistItem(PdfPTable table, String texto, boolean marcado) {
+		PdfPCell cell = new PdfPCell(new Phrase((marcado ? "[x]" : "[ ]") + "  " + texto, CELL_FONT));
+		cell.setBorderColor(SLATE_200);
+		cell.setPadding(3);
+		table.addCell(cell);
+	}
+
 	private void addObservationsBox(Document document, String observaciones) throws DocumentException {
 		if (observaciones == null || observaciones.trim().isEmpty()) return;
 		addSectionHeader(document, "OBSERVACIONES");
@@ -505,22 +530,26 @@ public class PdfService {
 		termsCell.setBorderWidth(1);
 		termsCell.setPadding(6);
 
-		Paragraph terms = new Paragraph("Terminos y Condiciones: Este comprobante valida la recepcion del equipo para reparacion. Los tiempos de entrega dependen de la disponibilidad de repuestos. Soporte COMSOFT no se hace responsable por danos preexistentes no reportados al momento de la recepcion.", FOOTER_FONT);
-		terms.setAlignment(Element.ALIGN_JUSTIFIED);
-		terms.setLeading(10f);
-		termsCell.addElement(terms);
+		Paragraph conditionsTitle = new Paragraph("CONDICIONES GENERALES DE SERVICIO TÉCNICO", new Font(Font.HELVETICA, 7.5f, Font.BOLD, BRAND_DARK));
+		conditionsTitle.setAlignment(Element.ALIGN_JUSTIFIED);
+		conditionsTitle.setSpacingBefore(2);
+		conditionsTitle.setSpacingAfter(2);
+		termsCell.addElement(conditionsTitle);
 
-		Paragraph exclusiones = new Paragraph("1. Exclusiones de garantia: Se anula ante golpes, caidas, humedad, variaciones de voltaje, sellos rotos, uso indebido o intervencion de terceros no autorizados.", FOOTER_FONT);
-		exclusiones.setAlignment(Element.ALIGN_JUSTIFIED);
-		exclusiones.setLeading(10f);
-		exclusiones.setSpacingBefore(4);
-		termsCell.addElement(exclusiones);
-
-		Paragraph retiro = new Paragraph("2. Retiro y abandono: Una vez notificada la entrega, el cliente debe retirar el equipo dentro del plazo de 30 dias de aviso, caso contrario el departamento tecnico se hara cargo del mismo.", FOOTER_FONT);
-		retiro.setAlignment(Element.ALIGN_JUSTIFIED);
-		retiro.setLeading(10f);
-		retiro.setSpacingBefore(4);
-		termsCell.addElement(retiro);
+		String[] conditions = {
+			"Responsabilidad de Datos: El taller no se responsabiliza por pérdida de información, software o configuraciones; es obligación exclusiva del cliente realizar un respaldo previo antes de entregar el equipo.",
+			"Riesgos en Equipos Apagados/Mojados: Equipos que ingresan apagados, golpeados o con rastros de humedad/sulfatación pueden presentar fallas ocultas durante la revisión técnica sin responsabilidad para el taller.",
+			"Costo de Revisión: Si el cliente rechaza la proforma de reparación una vez realizado el diagnóstico técnico, se cobrará un valor mínimo por concepto de revisión y desarmado.",
+			"Abandono y Bodegaje: Transcurridos 30 días calendario desde la notificación de terminación o diagnóstico sin que el equipo sea retirado, se cobrará un recargo diario por bodegaje. Pasados 90 días, el taller no se responsabiliza por deterioro o custodia del bien.",
+			"Retiro: Todo equipo será entregado únicamente contra presentación de este comprobante o cédula del titular registrado."
+		};
+		for (String cl : conditions) {
+			Paragraph p = new Paragraph("• " + cl, FOOTER_FONT);
+			p.setAlignment(Element.ALIGN_JUSTIFIED);
+			p.setLeading(8.5f);
+			p.setSpacingAfter(2);
+			termsCell.addElement(p);
+		}
 
 		Paragraph thanks = new Paragraph("Gracias por confiar en " + COMPANY_NAME, FOOTER_FONT);
 		thanks.setAlignment(Element.ALIGN_CENTER);

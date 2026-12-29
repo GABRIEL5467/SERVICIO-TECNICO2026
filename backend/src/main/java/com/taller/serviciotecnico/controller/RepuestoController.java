@@ -28,6 +28,15 @@ public class RepuestoController {
 		return ResponseEntity.ok(repuestoService.buscarPorId(id));
 	}
 
+	@GetMapping("/buscar-por-nombre")
+	public ResponseEntity<RepuestoResponse> buscarPorNombre(@RequestParam String nombre) {
+		RepuestoResponse repuesto = repuestoService.buscarPorNombre(nombre);
+		if (repuesto == null) {
+			return ResponseEntity.notFound().build();
+		}
+		return ResponseEntity.ok(repuesto);
+	}
+
 	@PostMapping
 	public ResponseEntity<RepuestoResponse> crear(@RequestBody RepuestoRequest request) {
 		return ResponseEntity.ok(repuestoService.crear(request));
@@ -36,5 +45,11 @@ public class RepuestoController {
 	@PutMapping("/{id}")
 	public ResponseEntity<RepuestoResponse> actualizar(@PathVariable Long id, @RequestBody RepuestoRequest request) {
 		return ResponseEntity.ok(repuestoService.actualizar(id, request));
+	}
+
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+		repuestoService.eliminar(id);
+		return ResponseEntity.noContent().build();
 	}
 }

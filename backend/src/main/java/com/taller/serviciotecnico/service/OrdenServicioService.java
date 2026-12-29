@@ -9,6 +9,7 @@ import com.taller.serviciotecnico.model.EstadoOrden;
 import com.taller.serviciotecnico.model.OrdenRepuesto;
 import com.taller.serviciotecnico.model.OrdenServicio;
 import com.taller.serviciotecnico.model.Usuario;
+import com.taller.serviciotecnico.repository.ClienteRepository;
 import com.taller.serviciotecnico.repository.OrdenServicioRepository;
 import com.taller.serviciotecnico.repository.RepuestoRepository;
 import com.taller.serviciotecnico.repository.UsuarioRepository;
@@ -31,19 +32,22 @@ public class OrdenServicioService {
 	private final RepuestoService repuestoService;
 	private final EmailService emailService;
 	private final PdfService pdfService;
+	private final ClienteRepository clienteRepository;
 
 	public OrdenServicioService(OrdenServicioRepository ordenRepository,
 								UsuarioRepository usuarioRepository,
 								RepuestoRepository repuestoRepository,
 								RepuestoService repuestoService,
 								EmailService emailService,
-								PdfService pdfService) {
+								PdfService pdfService,
+								ClienteRepository clienteRepository) {
 		this.ordenRepository = ordenRepository;
 		this.usuarioRepository = usuarioRepository;
 		this.repuestoRepository = repuestoRepository;
 		this.repuestoService = repuestoService;
 		this.emailService = emailService;
 		this.pdfService = pdfService;
+		this.clienteRepository = clienteRepository;
 	}
 
 	public List<OrdenServicioResponse> listarTodas() {
@@ -62,18 +66,31 @@ public class OrdenServicioService {
 		if (cedula == null || cedula.isBlank()) {
 			return new ClienteBuscadoResponse(null, null, null, null, null, false);
 		}
+		// Primero buscar en órdenes de servicio (datos más recientes de contacto)
 		OrdenServicio orden = ordenRepository.findTopByClienteCedulaOrderByFechaCreacionDesc(cedula);
-		if (orden == null) {
-			return new ClienteBuscadoResponse(null, null, null, null, null, false);
+		if (orden != null) {
+			return new ClienteBuscadoResponse(
+					orden.getCliente(),
+					orden.getClienteCedula(),
+					orden.getClienteTelefono(),
+					orden.getClienteEmail(),
+					orden.getClienteDireccion(),
+					true
+			);
 		}
-		return new ClienteBuscadoResponse(
-				orden.getCliente(),
-				orden.getClienteCedula(),
-				orden.getClienteTelefono(),
-				orden.getClienteEmail(),
-				orden.getClienteDireccion(),
-				true
-		);
+		// Si no hay órdenes, buscar en la tabla de clientes registrados
+		com.taller.serviciotecnico.model.Cliente c = clienteRepository.findByNumeroIdentificacion(cedula).orElse(null);
+		if (c != null) {
+			return new ClienteBuscadoResponse(
+					c.getNombre(),
+					c.getNumeroIdentificacion(),
+					c.getTelefono(),
+					c.getEmail(),
+					c.getDireccion(),
+					true
+			);
+		}
+		return new ClienteBuscadoResponse(null, null, null, null, null, false);
 	}
 
 	public OrdenServicio buscarPorIdInternal(Long id) {
@@ -97,6 +114,11 @@ public class OrdenServicioService {
 		orden.setEquipoNumeroSerie(request.getEquipoNumeroSerie());
 		orden.setEquipoAccesorios(request.getEquipoAccesorios());
 		orden.setEquipoEstadoFisico(request.getEquipoEstadoFisico());
+		orden.setChkEnciende(request.isChkEnciende());
+		orden.setChkPantallaIntacta(request.isChkPantallaIntacta());
+		orden.setChkCarcasaSinGolpes(request.isChkCarcasaSinGolpes());
+		orden.setChkTornillosCompletos(request.isChkTornillosCompletos());
+		orden.setChkClienteRespaldo(request.isChkClienteRespaldo());
 		orden.setObservaciones(request.getObservaciones());
 		orden.setFechaCreacion(LocalDateTime.now());
 		orden.setFechaActualizacion(LocalDateTime.now());
@@ -114,7 +136,7 @@ public class OrdenServicioService {
 				if (item.getPrecioUnitario() == null || item.getPrecioUnitario() < 0) {
 					throw new IllegalArgumentException("El precio unitario del repuesto en la fila " + (i + 1) + " es invalido");
 				}
-				repuestoService.descontarStock(item.getRepuestoId(), item.getCantidad());
+				// El stock se descuenta al aprobar la proforma, no al crear la orden (evita doble descuento)
 				OrdenRepuesto ordenRepuesto = new OrdenRepuesto();
 				ordenRepuesto.setOrden(orden);
 				ordenRepuesto.setRepuesto(repuestoRepository.findById(item.getRepuestoId())
@@ -170,6 +192,11 @@ public class OrdenServicioService {
 		orden.setEquipoNumeroSerie(request.getEquipoNumeroSerie());
 		orden.setEquipoAccesorios(request.getEquipoAccesorios());
 		orden.setEquipoEstadoFisico(request.getEquipoEstadoFisico());
+		orden.setChkEnciende(request.isChkEnciende());
+		orden.setChkPantallaIntacta(request.isChkPantallaIntacta());
+		orden.setChkCarcasaSinGolpes(request.isChkCarcasaSinGolpes());
+		orden.setChkTornillosCompletos(request.isChkTornillosCompletos());
+		orden.setChkClienteRespaldo(request.isChkClienteRespaldo());
 		orden.setObservaciones(request.getObservaciones());
 		orden.setFechaActualizacion(LocalDateTime.now());
 		orden = ordenRepository.save(orden);
@@ -224,6 +251,11 @@ public class OrdenServicioService {
 				orden.getEquipoNumeroSerie(),
 				orden.getEquipoAccesorios(),
 				orden.getEquipoEstadoFisico(),
+				orden.isChkEnciende(),
+				orden.isChkPantallaIntacta(),
+				orden.isChkCarcasaSinGolpes(),
+				orden.isChkTornillosCompletos(),
+				orden.isChkClienteRespaldo(),
 				orden.getEstado().name(),
 				orden.getUsuario() != null ? orden.getUsuario().getEmail() : null,
 				orden.getFechaCreacion(),

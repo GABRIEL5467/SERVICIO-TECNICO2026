@@ -21,7 +21,6 @@ export const Modal = ({ isOpen, onClose, title, description, children, className
   return (
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center ${isOpen ? '' : 'hidden'}`}
-      onClick={onClose}
     >
       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm transition-opacity" />
       <div

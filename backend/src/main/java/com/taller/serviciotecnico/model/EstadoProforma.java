@@ -4,5 +4,6 @@ public enum EstadoProforma {
 	BORRADOR,
 	ENVIADA,
 	APROBADA,
-	RECHAZADA
+	RECHAZADA,
+	FACTURADA
 }

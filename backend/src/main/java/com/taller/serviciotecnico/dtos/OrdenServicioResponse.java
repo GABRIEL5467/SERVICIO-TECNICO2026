@@ -18,6 +18,11 @@ public class OrdenServicioResponse {
 	private String equipoNumeroSerie;
 	private String equipoAccesorios;
 	private String equipoEstadoFisico;
+	private boolean chkEnciende;
+	private boolean chkPantallaIntacta;
+	private boolean chkCarcasaSinGolpes;
+	private boolean chkTornillosCompletos;
+	private boolean chkClienteRespaldo;
 	private String estado;
 	private String usuarioEmail;
 	private LocalDateTime fechaCreacion;
@@ -32,6 +37,7 @@ public class OrdenServicioResponse {
 	public OrdenServicioResponse(Long id, String cliente, String clienteCedula, String clienteTelefono, String clienteEmail,
 			String clienteDireccion, String descripcion, String equipoTipo, String equipoMarca,
 			String equipoModelo, String equipoNumeroSerie, String equipoAccesorios, String equipoEstadoFisico,
+			boolean chkEnciende, boolean chkPantallaIntacta, boolean chkCarcasaSinGolpes, boolean chkTornillosCompletos, boolean chkClienteRespaldo,
 			String estado, String usuarioEmail, LocalDateTime fechaCreacion, LocalDateTime fechaActualizacion,
 			String observaciones, List<OrdenRepuestoResponse> repuestos, String whatsappLink) {
 		this.id = id;
@@ -47,6 +53,11 @@ public class OrdenServicioResponse {
 		this.equipoNumeroSerie = equipoNumeroSerie;
 		this.equipoAccesorios = equipoAccesorios;
 		this.equipoEstadoFisico = equipoEstadoFisico;
+		this.chkEnciende = chkEnciende;
+		this.chkPantallaIntacta = chkPantallaIntacta;
+		this.chkCarcasaSinGolpes = chkCarcasaSinGolpes;
+		this.chkTornillosCompletos = chkTornillosCompletos;
+		this.chkClienteRespaldo = chkClienteRespaldo;
 		this.estado = estado;
 		this.usuarioEmail = usuarioEmail;
 		this.fechaCreacion = fechaCreacion;
@@ -82,6 +93,16 @@ public class OrdenServicioResponse {
 	public void setEquipoAccesorios(String equipoAccesorios) { this.equipoAccesorios = equipoAccesorios; }
 	public String getEquipoEstadoFisico() { return equipoEstadoFisico; }
 	public void setEquipoEstadoFisico(String equipoEstadoFisico) { this.equipoEstadoFisico = equipoEstadoFisico; }
+	public boolean isChkEnciende() { return chkEnciende; }
+	public void setChkEnciende(boolean chkEnciende) { this.chkEnciende = chkEnciende; }
+	public boolean isChkPantallaIntacta() { return chkPantallaIntacta; }
+	public void setChkPantallaIntacta(boolean chkPantallaIntacta) { this.chkPantallaIntacta = chkPantallaIntacta; }
+	public boolean isChkCarcasaSinGolpes() { return chkCarcasaSinGolpes; }
+	public void setChkCarcasaSinGolpes(boolean chkCarcasaSinGolpes) { this.chkCarcasaSinGolpes = chkCarcasaSinGolpes; }
+	public boolean isChkTornillosCompletos() { return chkTornillosCompletos; }
+	public void setChkTornillosCompletos(boolean chkTornillosCompletos) { this.chkTornillosCompletos = chkTornillosCompletos; }
+	public boolean isChkClienteRespaldo() { return chkClienteRespaldo; }
+	public void setChkClienteRespaldo(boolean chkClienteRespaldo) { this.chkClienteRespaldo = chkClienteRespaldo; }
 	public String getEstado() { return estado; }
 	public void setEstado(String estado) { this.estado = estado; }
 	public String getUsuarioEmail() { return usuarioEmail; }

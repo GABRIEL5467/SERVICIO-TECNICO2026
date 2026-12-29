@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Button } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
+import AnalistaNegocioChat from '../components/ia/AnalistaNegocioChat';
+import ComisionesTecnicosTab from '../components/reportes/ComisionesTecnicosTab';
 import {
   LayoutDashboard, FileText, Box, Truck, CreditCard, Clock, CheckCircle, DollarSign,
   Activity, Users, Calendar, BarChart3, PieChart, TrendingUp, AlertTriangle,
@@ -134,6 +136,7 @@ export default function Reportes() {
   const { addToast } = useToast();
   const [reporte, setReporte] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('reportes');
 
   useEffect(() => {
     cargarReporte();
@@ -206,7 +209,43 @@ export default function Reportes() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        {/* Pestañas */}
+        <div className="flex gap-1 mb-8 border-b border-border/50 pb-4">
+          <button
+            onClick={() => setActiveTab('reportes')}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === 'reportes'
+                ? 'border-blue-500 text-blue-400 bg-blue-500/10'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            }`}
+          >
+            📊 Reportes
+          </button>
+          {user?.rol === 'ADMIN' && (
+            <button
+              onClick={() => setActiveTab('comisiones')}
+              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === 'comisiones'
+                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              🔧 Comisiones Técnicos
+            </button>
+          )}
+        </div>
+
+        {activeTab === 'analista' ? (
+          <div className="lg:col-span-4">
+            <AnalistaNegocioChat />
+          </div>
+        ) : activeTab === 'comisiones' ? (
+          <div className="lg:col-span-4">
+            <ComisionesTecnicosTab />
+          </div>
+        ) : (
+          <div className="space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
           <Card className="overflow-hidden border-l-4 border-l-blue-500">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm text-muted-foreground">Total Ordenes</CardTitle>
@@ -514,6 +553,8 @@ export default function Reportes() {
           </CardContent>
         </Card>
       </div>
+      )}
     </div>
+  </div>
   );
 }

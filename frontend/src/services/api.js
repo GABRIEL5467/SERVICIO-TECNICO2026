@@ -23,7 +23,7 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      window.dispatchEvent(new CustomEvent('auth:expired'));
     }
     return Promise.reject(error);
   },
@@ -40,7 +40,7 @@ export const ordenesAPI = {
   editar: (id, data) => api.put(`/ordenes/${id}`, data),
   eliminar: (id) => api.delete(`/ordenes/${id}`),
   actualizarEstado: (id, estado) => api.put(`/ordenes/${id}/estado`, null, { params: { estado } }),
-  pdfRecepcion: (id) => api.get(`/ordenes/${id}/pdf`, { responseType: 'blob' }),
+  pdfRecepcion: (id) => `${API_BASE_URL}/pdf/recepcion/${id}`,
   enviarPdf: (id) => api.post(`/ordenes/${id}/enviar-pdf`),
   buscarCliente: (cedula) => api.get('/ordenes/cliente/buscar', { params: { cedula } }),
 };
@@ -50,6 +50,8 @@ export const repuestosAPI = {
   obtener: (id) => api.get(`/repuestos/${id}`),
   crear: (data) => api.post('/repuestos', data),
   actualizar: (id, data) => api.put(`/repuestos/${id}`, data),
+  eliminar: (id) => api.delete(`/repuestos/${id}`),
+  buscarPorNombre: (nombre) => api.get('/repuestos/buscar-por-nombre', { params: { nombre } }),
 };
 
 export const proformasAPI = {
@@ -58,13 +60,15 @@ export const proformasAPI = {
   listarPorOrden: (ordenId) => api.get(`/proformas/orden/${ordenId}`),
   crear: (data) => api.post('/proformas', data),
   aprobar: (id) => api.put(`/proformas/${id}/aprobar`),
+  aprobarConSeries: (id, data) => api.put(`/proformas/${id}/aprobar-con-series`, data),
   rechazar: (id) => api.put(`/proformas/${id}/rechazar`),
   eliminar: (id) => api.delete(`/proformas/${id}`),
-  pdfProforma: (id) => api.get(`/proformas/${id}/pdf`, { responseType: 'blob' }),
+  pdfProforma: (id) => `${API_BASE_URL}/pdf/proforma/${id}`,
 };
 
 export const reportesAPI = {
   resumen: () => api.get('/reportes/resumen'),
+  comisionesTecnicos: (fechaInicio, fechaFin, porcentaje) => api.get('/reportes/comisiones-tecnicos', { params: { fechaInicio, fechaFin, porcentaje } }),
 };
 
 export const dashboardAPI = {
@@ -91,8 +95,84 @@ export const usuariosAPI = {
   cambiarEstado: (id, activo) => api.patch(`/usuarios/${id}/estado`, null, { params: { activo } }),
 };
 
+export const clientesAPI = {
+  listar: (q) => api.get('/clientes', { params: { q } }),
+  obtener: (id) => api.get(`/clientes/${id}`),
+  historial360: (id) => api.get(`/clientes/${id}/historial-360`),
+  crear: (data) => api.post('/clientes', data),
+};
+
+export const carteraAPI = {
+  resumen: () => api.get('/cartera/resumen'),
+  abonos: (facturaId) => api.get(`/cartera/facturas/${facturaId}/abonos`),
+  cuotas: (facturaId) => api.get(`/cartera/facturas/${facturaId}/cuotas`),
+  registrarAbono: (facturaId, data) => api.post(`/cartera/facturas/${facturaId}/abonos`, data),
+  pdfAbono: (abonoId) => `${API_BASE_URL}/cartera/abonos/${abonoId}/pdf`,
+  corteCaja: (fecha) => api.get('/cartera/corte-caja', { params: { fecha } }),
+  corteCajaGuardar: (fecha, efectivoContado, observaciones) =>
+    api.post('/cartera/corte-caja', null, { params: { fecha, efectivoContado, observaciones } }),
+  corteCajaPdf: (fecha, efectivoContado, observaciones) =>
+    `${API_BASE_URL}/cartera/corte-caja/pdf?fecha=${encodeURIComponent(fecha)}&efectivoContado=${encodeURIComponent(efectivoContado || '0.00')}${observaciones ? '&observaciones=' + encodeURIComponent(observaciones) : ''}`,
+  cierres: () => api.get('/cartera/cierres'),
+};
+
+export const gastosAPI = {
+  listar: (fechaInicio, fechaFin) => api.get('/gastos', { params: { fechaInicio, fechaFin } }),
+  crear: (data) => api.post('/gastos', data),
+  eliminar: (id) => api.delete(`/gastos/${id}`),
+};
+
 export const diagnosticoIA = {
   generar: (data) => api.post('/diagnostico-ia/generar', data),
+};
+
+export const iaAPI = {
+  leerEtiqueta: (data) => api.post('/ia/leer-etiqueta', data),
+  analizarOrden: (data) => api.post('/ia/analizar-orden', data),
+  buscarAntecedentes: (data, config) => api.post('/ia/buscar-antecedentes', data, config),
+  analistaNegocio: (data) => api.post('/ia/analista-negocio', data),
+  controlCalidad: (data) => api.post('/ia/control-calidad', data),
+  escanearFactura: (data) => api.post('/ia/escanear-factura', data),
+  leerTransferencia: (data) => api.post('/ia/leer-transferencia', data),
+  parsearOrdenVoz: (data) => api.post('/ia/parsear-orden-voz', data),
+  redactarCobranza: (data) => api.post('/ia/redactar-cobranza', data),
+  evaluarGarantia: (data) => api.post('/ia/evaluar-garantia', data),
+};
+
+export const facturaAPI = {
+  emitir: (data) => api.post('/facturas', data),
+  listar: () => api.get('/facturas'),
+  obtener: (id) => api.get(`/facturas/${id}`),
+  pdf: (id) => `${API_BASE_URL}/facturas/${id}/pdf`,
+  anular: (id) => api.delete(`/facturas/${id}`),
+};
+
+export const postventaAPI = {
+  resumen: () => api.get('/postventa/mantenimiento-preventivo/resumen'),
+  listado: (meses) => api.get('/postventa/mantenimiento-preventivo/listado', { params: { meses } }),
+  generarRecordatorio: (data) => api.post('/postventa/mantenimiento-preventivo/generar-recordatorio', data),
+  marcarEnviado: (ordenId) => api.post(`/postventa/mantenimiento-preventivo/marcar-enviado/${ordenId}`),
+  descartar: (ordenId) => api.post(`/postventa/mantenimiento-preventivo/descartar/${ordenId}`),
+};
+
+export const rmaAPI = {
+  buscarImei: (imei) => api.get(`/rma/buscar-imei/${encodeURIComponent(imei)}`),
+  registrarEnvio: (data) => api.post('/rma/registrar-envio', data),
+  resolver: (id, data) => api.post(`/rma/${id}/resolver`, data),
+  listado: () => api.get('/rma'),
+};
+
+export const inventarioAPI = {
+  ingresoMasivoFactura: (data) => api.post('/inventario/ingreso-masivo-factura', data),
+  ingresarFactura: (data) => api.post('/inventario/ingresar-factura', data),
+  seriesDisponibles: (productoId) => api.get(`/inventario/productos/${productoId}/series-disponibles`),
+  buscarSerie: (codigo, productoId) => api.get('/inventario/series/buscar', { params: { codigo, productoId } }),
+  buscarSerieImei: (codigo) => api.get('/inventario/series/buscar-imai', { params: { codigo } }),
+  escanear: (termino) => api.get('/inventario/pos/escanear', { params: { termino } }),
+  agregarSeries: (productoId, numerosSerie) => api.post(`/inventario/productos/${productoId}/series`, { numerosSerie }),
+  siguienteCodigo: () => api.get('/inventario/siguiente-codigo'),
+  listarFacturasCompra: () => api.get('/inventario/facturas-compra'),
+  anularFacturaCompra: (id) => api.delete(`/inventario/facturas-compra/${id}`),
 };
 
 export default api;

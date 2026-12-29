@@ -1,11 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
 import { ordenesAPI, repuestosAPI, diagnosticoIA } from '../services/api';
+import { fetchPdfBlob } from '../utils/pdfDownloader';
+import PdfViewerModal from '../components/proformas/PdfViewerModal';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Button, Input, Label, Select, Modal } from '../components/ui';
+import EscanerEtiquetaIA from '../components/ia/EscanerEtiquetaIA';
+import MemoriaTallerIA from '../components/ia/MemoriaTallerIA';
+import ModalControlCalidadIA from '../components/ia/ModalControlCalidadIA';
+import DictadoVozOrden from '../components/ia/DictadoVozOrden';
 import { useToast } from '../components/ui/Toast';
 import {
   FileText, Plus, Clock, CheckCircle, Search, User, Mail, Home, Package, Download, Eye, Trash2, Edit3, Share2, X,
-  ChevronDown, AlertCircle, Bot, Loader2,
+  ChevronDown, AlertCircle, Bot, Loader2, Camera, Mic,
 } from 'lucide-react';
 
 const estadoColors = {
@@ -89,6 +95,8 @@ export default function Ordenes() {
   const [filterEstado, setFilterEstado] = useState('todos');
   const [openCreate, setOpenCreate] = useState(false);
   const [openDetail, setOpenDetail] = useState(false);
+  const [mostrarEscaner, setMostrarEscaner] = useState(false);
+  const [openVoz, setOpenVoz] = useState(false);
   const [ordenSeleccionada, setOrdenSeleccionada] = useState(null);
   const [ordenEditando, setOrdenEditando] = useState(null);
   const [ordenEliminar, setOrdenEliminar] = useState(null);
@@ -98,6 +106,9 @@ export default function Ordenes() {
   const [repuestoSearch, setRepuestoSearch] = useState({});
   const [repuestoDropdownOpen, setRepuestoDropdownOpen] = useState({});
   const [openEstadoEdit, setOpenEstadoEdit] = useState(null);
+  const [pdf, setPdf] = useState(null);
+  const [ordenQC, setOrdenQC] = useState(null);
+  const [targetEstadoQC, setTargetEstadoQC] = useState(null);
   const [diagnosticoIAResult, setDiagnosticoIAResult] = useState(null);
   const [generandoDiagnostico, setGenerandoDiagnostico] = useState(false);
   const { user } = useAuth();
@@ -112,7 +123,9 @@ export default function Ordenes() {
   const [formData, setFormData] = useState({
     cliente: '', clienteCedula: '', clienteTelefono: '+593 ', clienteEmail: '', clienteDireccion: '',
     descripcion: '', equipoTipo: '', equipoMarca: '', equipoModelo: '',
-    equipoNumeroSerie: '', equipoAccesorios: '', equipoEstadoFisico: '', observaciones: '',
+    equipoNumeroSerie: '', equipoAccesorios: '', equipoEstadoFisico: '',
+    chkEnciende: false, chkPantallaIntacta: false, chkCarcasaSinGolpes: false, chkTornillosCompletos: false, chkClienteRespaldo: false,
+    observaciones: '',
   });
 
   const [buscandoCliente, setBuscandoCliente] = useState(false);
@@ -160,13 +173,19 @@ export default function Ordenes() {
         descripcion: ordenEditando.descripcion || '', equipoTipo: ordenEditando.equipoTipo || '',
         equipoMarca: ordenEditando.equipoMarca || '', equipoModelo: ordenEditando.equipoModelo || '',
         equipoNumeroSerie: ordenEditando.equipoNumeroSerie || '', equipoAccesorios: ordenEditando.equipoAccesorios || '',
-        equipoEstadoFisico: ordenEditando.equipoEstadoFisico || '', observaciones: ordenEditando.observaciones || '',
+        equipoEstadoFisico: ordenEditando.equipoEstadoFisico || '',
+        chkEnciende: ordenEditando.chkEnciende ?? false,
+        chkPantallaIntacta: ordenEditando.chkPantallaIntacta ?? false,
+        chkCarcasaSinGolpes: ordenEditando.chkCarcasaSinGolpes ?? false,
+        chkTornillosCompletos: ordenEditando.chkTornillosCompletos ?? false,
+        chkClienteRespaldo: ordenEditando.chkClienteRespaldo ?? false,
+        observaciones: ordenEditando.observaciones || '',
       });
       setRepuestosOrden((ordenEditando.repuestos || []).map((r) => ({
         repuestoId: r.repuestoId || r.id, cantidad: r.cantidad || 1, precioUnitario: r.precioUnitario || 0,
       })));
     } else {
-      setFormData({ cliente: '', clienteCedula: '', clienteTelefono: '+593 ', clienteEmail: '', clienteDireccion: '', descripcion: '', equipoTipo: '', equipoMarca: '', equipoModelo: '', equipoNumeroSerie: '', equipoAccesorios: '', equipoEstadoFisico: '', observaciones: '' });
+      setFormData({ cliente: '', clienteCedula: '', clienteTelefono: '+593 ', clienteEmail: '', clienteDireccion: '', descripcion: '', equipoTipo: '', equipoMarca: '', equipoModelo: '', equipoNumeroSerie: '', equipoAccesorios: '', equipoEstadoFisico: '', chkEnciende: false, chkPantallaIntacta: false, chkCarcasaSinGolpes: false, chkTornillosCompletos: false, chkClienteRespaldo: false, observaciones: '' });
       setRepuestosOrden([]);
     }
   }, [ordenEditando]);
@@ -244,6 +263,11 @@ export default function Ordenes() {
         }
       }
       setOpenCreate(false);
+      setOrdenEditando(null);
+      setRepuestoSearch({});
+      setRepuestoDropdownOpen({});
+      setCedulaBusqueda('');
+      setClienteEncontrado(null);
       cargarOrdenes();
       addToast({ title: 'Orden guardada', description: 'La orden se ha guardado correctamente', variant: 'success' });
     } catch (err) {
@@ -258,6 +282,13 @@ export default function Ordenes() {
 
   const handleCambiarEstadoSelect = async (id, nuevoEstado) => {
     if (!nuevoEstado) return;
+    const orden = ordenes.find((o) => o.id === id);
+    if (nuevoEstado === 'TERMINADA' && orden?.estado === 'EN_PROCESO') {
+      setOrdenQC(orden);
+      setTargetEstadoQC(nuevoEstado);
+      setOpenEstadoEdit(null);
+      return;
+    }
     try {
       await ordenesAPI.actualizarEstado(id, nuevoEstado);
       cargarOrdenes();
@@ -316,6 +347,54 @@ export default function Ordenes() {
     }
   };
 
+  const copiarAlPortapapeles = (texto) => {
+    navigator.clipboard.writeText(texto || '').then(() => {
+      addToast({ title: 'Copiado', description: 'Se copio al portapapeles', variant: 'success' });
+    }).catch(() => {
+      addToast({ title: 'Error', description: 'No se pudo copiar al portapapeles', variant: 'destructive' });
+    });
+  };
+
+  const handleEnviarWhatsAppDiagnostico = () => {
+    if (!ordenSeleccionada?.clienteTelefono) {
+      addToast({ title: 'Sin telefono', description: 'El cliente no tiene numero de telefono registrado', variant: 'destructive' });
+      return;
+    }
+    if (!diagnosticoIAResult?.mensajeWhatsapp) {
+      addToast({ title: 'Sin mensaje', description: 'No hay mensaje de WhatsApp generado', variant: 'destructive' });
+      return;
+    }
+    const telefonoLimpio = ordenSeleccionada.clienteTelefono.replace(/\s|-|\(|\)|/g, '');
+    window.open(`https://wa.me/${telefonoLimpio}?text=${encodeURIComponent(diagnosticoIAResult.mensajeWhatsapp)}`, '_blank');
+  };
+
+  const handleEscanerResultado = (data) => {
+    setFormData((p) => ({
+      ...p,
+      equipoTipo: data.tipoEquipo || p.equipoTipo,
+      equipoMarca: data.marca || p.equipoMarca,
+      equipoModelo: data.modelo || p.equipoModelo,
+      equipoNumeroSerie: data.numeroSerie || p.equipoNumeroSerie,
+    }));
+    setMostrarEscaner(false);
+    addToast({ title: 'Etiqueta leída', description: 'Datos del equipo cargados automaticamente', variant: 'success' });
+  };
+
+  const handleResultadoVoz = (data) => {
+    setFormData((p) => ({
+      ...p,
+      cliente: data.clienteNombre || p.cliente,
+      equipoTipo: data.tipoEquipo || p.equipoTipo,
+      equipoMarca: data.marca || p.equipoMarca,
+      equipoModelo: data.modelo || p.equipoModelo,
+      descripcion: data.fallaReportada || p.descripcion,
+      equipoAccesorios: data.accesoriosEntregados || p.equipoAccesorios,
+      equipoEstadoFisico: data.observacionesFisicas || p.equipoEstadoFisico,
+    }));
+    setOpenVoz(false);
+    addToast({ title: 'Voz procesada', description: 'Datos extraídos de la transcripción de voz', variant: 'success' });
+  };
+
   const handleEnviarPdf = async (orden) => {
     if (!orden.clienteEmail) {
       addToast({ title: 'Sin email', description: 'El cliente no tiene email registrado', variant: 'destructive' });
@@ -331,12 +410,10 @@ export default function Ordenes() {
 
   const handleVerPDF = async (id) => {
     try {
-      const response = await ordenesAPI.pdfRecepcion(id);
-      const blob = response.data;
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
+      const { blob, filename } = await fetchPdfBlob(ordenesAPI.pdfRecepcion(id));
+      setPdf({ blob, nombre: filename });
     } catch (err) {
-      addToast({ title: 'Error generando PDF', description: err.response?.data?.message || err.message, variant: 'destructive' });
+      addToast({ title: 'Error generando PDF', description: err.message || 'No se pudo generar el PDF', variant: 'destructive' });
     }
   };
 
@@ -374,14 +451,14 @@ export default function Ordenes() {
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 pt-16 pb-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
-                <FileText className="w-5 h-5 text-white" />
-              </div>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">Ordenes de Servicio</h1>
+          <div className="flex items-center gap-3 mb-2 md:mb-0">
+            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
+              <FileText className="w-5 h-5 text-white" />
             </div>
-            <p className="text-sm text-muted-foreground">Gestion de ordenes de reparacion y mantenimiento</p>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">Ordenes de Servicio</h1>
+              <p className="text-sm text-muted-foreground">Gestión de órdenes de reparación y mantenimiento</p>
+            </div>
           </div>
           <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="relative w-full md:w-72">
@@ -403,7 +480,7 @@ export default function Ordenes() {
               ))}
             </Select>
             {puedeCrear && (
-              <Button onClick={() => setOpenCreate(true)} className="shadow-lg">
+              <Button onClick={() => { setOrdenEditando(null); setRepuestoSearch({}); setRepuestoDropdownOpen({}); setCedulaBusqueda(''); setClienteEncontrado(null); setOpenCreate(true); }} className="shadow-lg">
                 <Plus className="w-4 h-4" />
                 Nueva Orden
               </Button>
@@ -412,28 +489,31 @@ export default function Ordenes() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
-          <div className="relative overflow-hidden rounded-xl p-5 border-transparent bg-transparent bg-gradient-to-br from-primary to-primary/70 text-white shadow-lg">
+          <div className="relative overflow-hidden rounded-2xl p-6 border-transparent bg-gradient-to-br from-primary to-primary/70 text-white shadow-xl">
+            <div className="absolute right-4 top-4 opacity-20">📋</div>
             <p className="text-xs font-semibold uppercase tracking-wider mb-1 text-white/90">Total</p>
-            <p className="text-2xl font-bold text-white">{ordenes.length}</p>
+            <p className="text-3xl font-bold text-white">{ordenes.length}</p>
           </div>
-          <div className="relative overflow-hidden rounded-xl p-5 border-transparent bg-transparent bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow-lg">
+          <div className="relative overflow-hidden rounded-2xl p-6 border-transparent bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow-xl">
+            <div className="absolute right-4 top-4 opacity-20">⚡</div>
             <p className="text-xs font-semibold uppercase tracking-wider mb-1 text-white/90">Activas</p>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-3xl font-bold text-white">
               {filteredOrdenes.filter((o) => o.estado === 'INGRESADO' || o.estado === 'EN_PROCESO').length}
             </p>
           </div>
-          <div className="relative overflow-hidden rounded-xl p-5 border-transparent bg-transparent bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg">
+          <div className="relative overflow-hidden rounded-2xl p-6 border-transparent bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-xl">
+            <div className="absolute right-4 top-4 opacity-20">✅</div>
             <p className="text-xs font-semibold uppercase tracking-wider mb-1 text-white/90">Completadas</p>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-3xl font-bold text-white">
               {filteredOrdenes.filter((o) => o.estado === 'TERMINADA' || o.estado === 'ENTREGADA').length}
             </p>
           </div>
         </div>
 
-        <div className="rounded-xl border border-input bg-card text-card-foreground shadow-sm overflow-hidden">
+        <div className="rounded-2xl border border-input bg-card text-card-foreground shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#1e293b] text-[#94a3b8]">
+              <thead className="bg-[#0F172A] text-[#94a3b8]">
                 <tr className="border-b border-[#334155]">
                   <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-[#94a3b8]">Nro.</th>
                   <th className="px-6 py-4 font-medium text-xs uppercase tracking-wider text-[#94a3b8]">Cliente</th>
@@ -446,7 +526,7 @@ export default function Ordenes() {
               <tbody className="divide-y divide-border/50">
                 {filteredOrdenes.length > 0 ? (
                   filteredOrdenes.map((orden) => (
-                    <tr key={orden.id} className={`hover:bg-muted/50 transition-colors group border-b border-border/50 border-l-4 ${estadoAccent[orden.estado] || 'border-l-slate-300'}`}>
+                    <tr key={orden.id} className={`hover:bg-muted/30 transition-colors group border-b border-border/50 border-l-4 ${estadoAccent[orden.estado] || 'border-l-slate-300'}`}>
                       <td className="px-6 py-4 font-medium text-foreground">#{orden.id}</td>
                       <td className="px-6 py-4 text-foreground font-medium">{orden.cliente}</td>
                       <td className="px-6 py-4 text-muted-foreground max-w-[150px] truncate">
@@ -462,17 +542,17 @@ export default function Ordenes() {
                       <td className="px-6 py-4">
                         {puedeCambiarEstado ? (
                           <div className="estado-dropdown-wrapper relative inline-block">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOpenEstadoEdit(openEstadoEdit === orden.id ? null : orden.id);
-                              }}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${estadoColors[orden.estado]?.bg} ${estadoColors[orden.estado]?.text} ${estadoColors[orden.estado]?.border} cursor-pointer hover:scale-105 transition-transform`}
-                            >
-                              <span className={`w-1.5 h-1.5 rounded-full ${estadoColors[orden.estado]?.dot}`}></span>
-                              {orden.estado}
-                              <ChevronDown className="w-3 h-3 ml-1" />
-                            </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenEstadoEdit(openEstadoEdit === orden.id ? null : orden.id);
+                                }}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border ${estadoColors[orden.estado]?.bg} ${estadoColors[orden.estado]?.text} ${estadoColors[orden.estado]?.border} cursor-pointer hover:scale-105 transition-transform shadow-sm`}
+                              >
+                                <span className={`w-2 h-2 rounded-full ${estadoColors[orden.estado]?.dot}`}></span>
+                                {orden.estado}
+                                <ChevronDown className="w-3 h-3 ml-1" />
+                              </button>
                             {openEstadoEdit === orden.id && (
                               <div className="absolute z-50 mt-1 w-32 border border-input rounded-lg bg-background shadow-lg">
                                 {estadoOptions
@@ -580,16 +660,16 @@ export default function Ordenes() {
         </div>
 
         {ordenes.length === 0 && (
-          <div className="mt-8 rounded-xl border border-dashed border-input bg-primary/10 p-10 text-center">
-            <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
-              <Plus className="w-8 h-8 text-primary" />
+          <div className="mt-8 rounded-2xl border border-dashed border-input bg-primary/5 p-16 text-center">
+            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+              <Plus className="w-10 h-10 text-primary" />
             </div>
-            <h3 className="text-lg font-bold text-foreground mb-2">Sin ordenes registradas</h3>
+            <h3 className="text-xl font-bold text-foreground mb-2">Sin ordenes registradas</h3>
             <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
               No hay ordenes de servicio creadas. Crea la primera para comenzar a gestionar reparaciones.
             </p>
             {puedeCrear && (
-              <Button onClick={() => setOpenCreate(true)} className="shadow-lg">
+              <Button onClick={() => { setOrdenEditando(null); setRepuestoSearch({}); setRepuestoDropdownOpen({}); setCedulaBusqueda(''); setClienteEncontrado(null); setOpenCreate(true); }} className="shadow-lg">
                 <Plus className="w-4 h-4" />
                 Crear Primera Orden
               </Button>
@@ -599,7 +679,7 @@ export default function Ordenes() {
 
         <Modal
           isOpen={openCreate}
-          onClose={() => setOpenCreate(false)}
+          onClose={() => { setOpenCreate(false); setOrdenEditando(null); setRepuestoSearch({}); setRepuestoDropdownOpen({}); setCedulaBusqueda(''); setClienteEncontrado(null); }}
           title={ordenEditando ? 'Editar Orden de Servicio' : 'Nueva Orden de Servicio'}
           description={ordenEditando ? 'Modifica los datos de la orden seleccionada' : 'Registra una nueva orden de servicio en el sistema'}
           size="xl"
@@ -684,9 +764,34 @@ export default function Ordenes() {
             </div>
 
             <div className="space-y-3 mt-4">
-              <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                <Package className="w-3 h-3 text-emerald-600" /> Datos del Equipo
-              </h3>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Package className="w-3 h-3 text-emerald-600" /> Datos del Equipo
+                </h3>
+                {!mostrarEscaner && puedeCrear && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setMostrarEscaner(true)}
+                      className="px-3 py-1.5 rounded-lg border border-blue-500 text-blue-600 hover:bg-blue-50 text-xs font-medium transition-colors flex items-center gap-1"
+                    >
+                      <Camera className="w-3 h-3 mr-1.5" /> Escanear Etiqueta IA
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOpenVoz(true)}
+                      className="px-3 py-1.5 rounded-lg border border-cyan-500 text-cyan-600 hover:bg-cyan-50 text-xs font-medium transition-colors flex items-center gap-1"
+                    >
+                      <Mic className="w-3 h-3 mr-1.5" /> Dictar por Voz
+                    </button>
+                  </div>
+                )}
+              </div>
+              {mostrarEscaner && (
+                <div className="md:col-span-full mb-4">
+                  <EscanerEtiquetaIA onResultado={handleEscanerResultado} />
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-600">Tipo de equipo</Label>
@@ -733,6 +838,35 @@ export default function Ordenes() {
                   </Select>
                 </div>
               </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                <h3 className="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4" /> Checklist de Estado Físico y Seguridad (Ingreso)
+                </h3>
+                <span className="text-[10px] font-medium text-emerald-800/80">Marca cada item verificado durante la recepción</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {[
+                  { key: 'chkEnciende', label: 'Enciende' },
+                  { key: 'chkPantallaIntacta', label: 'Pantalla intacta' },
+                  { key: 'chkCarcasaSinGolpes', label: 'Carcasa sin golpes' },
+                  { key: 'chkTornillosCompletos', label: 'Tornillos completos' },
+                  { key: 'chkClienteRespaldo', label: 'Cliente respaldó información' },
+                ].map((item) => (
+                  <label key={item.key} className="flex items-start gap-2 rounded-lg bg-white/80 border border-emerald-100 px-3 py-2 cursor-pointer hover:bg-white">
+                    <input
+                      type="checkbox"
+                      checked={!!formData[item.key]}
+                      onChange={(e) => setFormData((p) => ({ ...p, [item.key]: e.target.checked }))}
+                      className="mt-0.5 h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span className="text-sm text-slate-700">{item.label}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-[11px] text-emerald-900/70 mt-2">Contraseña/patrón de prueba: registrado en sistema.</p>
             </div>
 
             <div className="space-y-2 mt-4">
@@ -841,7 +975,7 @@ export default function Ordenes() {
                                     }}
                                     className="px-3 py-2 text-sm cursor-pointer hover:bg-purple-50 hover:text-purple-700 border-b border-border/50 last:border-0"
                                   >
-                                    {r.nombre} ({r.codigo || 'Sin codigo'}) - Stock: {r.stock}
+                                    {r.nombre} ({r.codigo || 'Sin codigo'}) - Stock: {r.stock}{r.seriesDisponibles && r.seriesDisponibles.length > 0 ? ` - Series: ${r.seriesDisponibles.join(', ')}` : ''}
                                   </div>
                                 ))}
                               {repuestosInventario
@@ -1040,6 +1174,18 @@ export default function Ordenes() {
                 </div>
               </div>
 
+              <MemoriaTallerIA
+                ordenId={ordenSeleccionada.id}
+                tipoEquipo={ordenSeleccionada.equipoTipo}
+                marca={ordenSeleccionada.equipoMarca}
+                modelo={ordenSeleccionada.equipoModelo}
+                fallaActual={ordenSeleccionada.descripcion}
+                estadoOrden={ordenSeleccionada.estado}
+                onAplicarSolucion={(texto) => {
+                  setOrdenSeleccionada((prev) => (prev ? { ...prev, observaciones: texto } : prev));
+                }}
+              />
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-3">
                   <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Descripcion del Servicio</h3>
@@ -1105,21 +1251,71 @@ export default function Ordenes() {
                     <Bot className="w-3 h-3 text-primary" /> Diagnostico IA (Jefe de Taller)
                   </h3>
                   <div className="space-y-3 text-sm">
-                    <div className="bg-background p-3 rounded-lg border border-border">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase">Diagnostico Formal</p>
-                      <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.diagnosticoFormal}</p>
+                    <div className="bg-background p-3 rounded-lg border border-border flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground uppercase">Diagnostico Formal</p>
+                        <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.diagnosticoFormal}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copiarAlPortapapeles(diagnosticoIAResult.diagnosticoFormal)}
+                        className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                        title="Copiar diagnostico formal"
+                      >
+                        <Download className="w-3 h-3" />
+                      </button>
                     </div>
-                    <div className="bg-background p-3 rounded-lg border border-border">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase">Mensaje WhatsApp</p>
-                      <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.mensajeWhatsapp}</p>
+                    <div className="bg-background p-3 rounded-lg border border-border flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground uppercase">Mensaje WhatsApp</p>
+                        <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.mensajeWhatsapp}</p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => copiarAlPortapapeles(diagnosticoIAResult.mensajeWhatsapp)}
+                          className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                          title="Copiar mensaje WhatsApp"
+                        >
+                          <Download className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleEnviarWhatsAppDiagnostico}
+                          className="p-1.5 rounded-md text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+                          title="Enviar por WhatsApp"
+                        >
+                          <Share2 className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="bg-background p-3 rounded-lg border border-border">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase">Guia Tecnica</p>
-                      <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.guiaTecnico}</p>
+                    <div className="bg-background p-3 rounded-lg border border-border flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground uppercase">Guia Tecnica</p>
+                        <p className="text-foreground whitespace-pre-line">{diagnosticoIAResult.guiaTecnico}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copiarAlPortapapeles(diagnosticoIAResult.guiaTecnico)}
+                        className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                        title="Copiar guia tecnica"
+                      >
+                        <Download className="w-3 h-3" />
+                      </button>
                     </div>
-                    <div className="bg-background p-3 rounded-lg border border-border">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase">Repuestos Sugeridos</p>
-                      <p className="text-foreground">{diagnosticoIAResult.repuestosSugeridos?.join(', ') || '-'}</p>
+                    <div className="bg-background p-3 rounded-lg border border-border flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground uppercase">Repuestos Sugeridos</p>
+                        <p className="text-foreground">{diagnosticoIAResult.repuestosSugeridos?.join(', ') || '-'}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copiarAlPortapapeles(diagnosticoIAResult.repuestosSugeridos?.join(', ') || '')}
+                        className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                        title="Copiar repuestos sugeridos"
+                      >
+                        <Download className="w-3 h-3" />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -1143,6 +1339,37 @@ export default function Ordenes() {
             </div>
           )}
         </Modal>
+
+        <ModalControlCalidadIA
+          isOpen={!!ordenQC}
+          orden={ordenQC}
+          onCancel={() => { setOrdenQC(null); setTargetEstadoQC(null); }}
+          onConfirm={async () => {
+            if (!ordenQC || !targetEstadoQC) return;
+            try {
+              await ordenesAPI.actualizarEstado(ordenQC.id, targetEstadoQC);
+              setOrdenQC(null);
+              setTargetEstadoQC(null);
+              cargarOrdenes();
+              addToast({ title: 'Estado actualizado', description: 'El estado de la orden se ha actualizado', variant: 'success' });
+            } catch (err) {
+              addToast({ title: 'Error', description: err.response?.data?.message || err.message, variant: 'destructive' });
+            }
+          }}
+        />
+
+        <PdfViewerModal
+          open={Boolean(pdf)}
+          blob={pdf?.blob}
+          nombreArchivo={pdf?.nombre}
+          onClose={() => setPdf(null)}
+        />
+
+        <DictadoVozOrden
+          isOpen={openVoz}
+          onClose={() => setOpenVoz(false)}
+          onResultado={handleResultadoVoz}
+        />
       </div>
     </div>
   );

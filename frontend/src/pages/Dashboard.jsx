@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Button } from '../components/ui';
+import AnalistaNegocioChat from '../components/ia/AnalistaNegocioChat';
 import {
   LayoutDashboard, FileText, Box, Truck, CreditCard, Clock, CheckCircle, DollarSign,
   Activity, Users, Calendar, ArrowRight, Zap, RefreshCw, TrendingUp, ShieldCheck, Sun, Moon,
@@ -434,6 +435,12 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {user?.rol === 'ADMIN' && (
+          <div className="mt-6">
+            <AnalistaNegocioChat />
+          </div>
+        )}
       </div>
     </div>
   );
