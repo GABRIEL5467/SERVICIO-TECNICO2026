@@ -395,6 +395,8 @@ export default function Navbar() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  if (!user) return null;
+
   const iniciales = user.nombre
     ? user.nombre
         .split(' ')
@@ -403,8 +405,6 @@ export default function Navbar() {
         .toUpperCase()
         .slice(0, 2)
     : 'US';
-
-  if (!user) return null;
 
   const activeModule = MODULOS.find((m) => {
     if (m.path) return location.pathname === m.path;
