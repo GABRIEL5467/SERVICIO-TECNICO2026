@@ -437,10 +437,16 @@ public class ProformaService {
 						.map(s -> new ProductoSerieResponse(
 								s.getId(),
 								s.getProducto() != null ? s.getProducto().getId() : null,
+								s.getProducto() != null ? s.getProducto().getNombre() : null,
 								s.getNumeroSerie(),
 								s.getEstado() != null ? s.getEstado().name() : null,
 								s.getFechaIngreso(),
-								s.getFechaSalida()
+								s.getFechaSalida(),
+								s.getFechaSalida(),
+								s.getFechaSalida() != null ? s.getFechaSalida().plusDays(30) : null,
+								false,
+								null,
+								null
 						))
 						.collect(Collectors.toList());
 

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -457,13 +458,32 @@ public class InventarioService {
     }
 
     private ProductoSerieResponse toResponse(ProductoSerie serie) {
+        LocalDateTime fechaSalida = serie.getFechaSalida();
+        LocalDateTime garantiaLimite = (fechaSalida != null) ? fechaSalida.plusDays(30) : null;
+        boolean enGarantia = (serie.getEstado() == EstadoProductoSerie.VENDIDO) && (garantiaLimite != null) && garantiaLimite.isAfter(LocalDateTime.now());
+        String cliente = null;
+        String numeroFactura = serie.getNumeroFacturaCompra();
+        if (serie.getProformaDetalle() != null && serie.getProformaDetalle().getProforma() != null) {
+            Proforma p = serie.getProformaDetalle().getProforma();
+            if (p.getOrden() != null) cliente = p.getOrden().getCliente();
+            if (p.getNumero() != null) numeroFactura = p.getNumero();
+        } else if (serie.getOrdenServicio() != null) {
+            cliente = serie.getOrdenServicio().getCliente();
+        }
+        String productoNombre = serie.getProducto() != null ? serie.getProducto().getNombre() : null;
         return new ProductoSerieResponse(
                 serie.getId(),
                 serie.getProducto() != null ? serie.getProducto().getId() : null,
+                productoNombre,
                 serie.getNumeroSerie(),
                 serie.getEstado() != null ? serie.getEstado().name() : null,
                 serie.getFechaIngreso(),
-                serie.getFechaSalida()
+                fechaSalida,
+                fechaSalida,
+                garantiaLimite,
+                enGarantia,
+                cliente,
+                numeroFactura
         );
     }
 }
