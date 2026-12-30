@@ -465,4 +465,83 @@ public class ContabilidadService {
         }
         return asiento.getId();
     }
+
+    // ---------- Contabilización automática de Nota de Crédito (SRI 04) ----------
+
+    @Transactional
+    public Long contabilizarNotaCredito(BigDecimal subtotal, BigDecimal iva, BigDecimal total,
+                                        String condicionPago, boolean reingresaInventario, BigDecimal montoInventario,
+                                        LocalDateTime fecha, String glosa, String usuarioEmision) {
+        periodoService.validarFechaEnPeriodoAbierto(fecha != null ? fecha : LocalDateTime.now());
+
+        String numero = "NC-" + System.currentTimeMillis();
+        LocalDateTime f = fecha != null ? fecha : LocalDateTime.now();
+        AsientoContable asiento = new AsientoContable(numero, f, glosa, "NOTA_CREDITO", null);
+
+        List<AsientoDetalle> detalles = new ArrayList<>();
+
+        CuentaContable cDev = buscarPorCodigo("4.1.2.01");
+        CuentaContable cIva = buscarPorCodigo("2.1.2.01");
+        CuentaContable cCxC = buscarPorCodigo("1.1.2.01");
+        CuentaContable cCaja = buscarPorCodigo("1.1.1.01");
+        CuentaContable cCosto = buscarPorCodigo("5.1.1.01");
+        CuentaContable cInventario = buscarPorCodigo("1.1.4.01");
+
+        BigDecimal totalDebe = BigDecimal.ZERO;
+        BigDecimal totalHaber = BigDecimal.ZERO;
+
+        if (cDev != null && subtotal.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cDev, subtotal, null, "(-) Devoluciones en ventas NC"));
+            totalDebe = totalDebe.add(subtotal);
+        }
+        if (cIva != null && iva.compareTo(BigDecimal.ZERO) > 0) {
+            detalles.add(new AsientoDetalle(asiento, cIva, iva, null, "IVA ventas por pagar (reverso NC)"));
+            totalDebe = totalDebe.add(iva);
+        }
+
+        // Ajuste inventario / costo si reingresa
+        BigDecimal montoInv = reingresaInventario ? nz(montoInventario) : BigDecimal.ZERO;
+        if (reingresaInventario && montoInv.compareTo(BigDecimal.ZERO) > 0) {
+            if (cInventario != null) {
+                detalles.add(new AsientoDetalle(asiento, cInventario, montoInv, null, "Reingreso inventario NC"));
+                totalDebe = totalDebe.add(montoInv);
+            }
+            if (cCosto != null) {
+                detalles.add(new AsientoDetalle(asiento, cCosto, null, montoInv, "Reverso costo ventas NC"));
+                totalHaber = totalHaber.add(montoInv);
+            }
+        }
+
+        // HABER: CxC (crédito) o Caja/Bancos (contado) por el total
+        BigDecimal haberTotal = total;
+        if ("CREDITO".equals(condicionPago)) {
+            if (cCxC != null) {
+                detalles.add(new AsientoDetalle(asiento, cCxC, null, haberTotal, "Cuentas por cobrar (reverso NC)"));
+                totalHaber = totalHaber.add(haberTotal);
+            }
+        } else {
+            if (cCaja != null) {
+                detalles.add(new AsientoDetalle(asiento, cCaja, null, haberTotal, "Caja (devolución efectivo NC)"));
+                totalHaber = totalHaber.add(haberTotal);
+            }
+        }
+
+        if (totalDebe.compareTo(totalHaber) != 0) {
+            throw new IllegalStateException("Asiento de nota de crédito no cuadrado: Debe=" + totalDebe + " Haber=" + totalHaber);
+        }
+
+        asiento.setTotalDebe(totalDebe);
+        asiento.setTotalHaber(totalHaber);
+        asiento.setDetalles(new ArrayList<>());
+        asientoRepo.save(asiento);
+        for (AsientoDetalle dd : detalles) {
+            dd.setAsiento(asiento);
+            asientoDetalleRepo.save(dd);
+        }
+        return asiento.getId();
+    }
+
+    private BigDecimal nz(BigDecimal v) {
+        return v != null ? v : BigDecimal.ZERO;
+    }
 }

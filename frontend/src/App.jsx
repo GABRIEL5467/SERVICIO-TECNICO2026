@@ -22,6 +22,7 @@ import NominaPage from './components/contabilidad/NominaPage';
 import RetencionesPage from './components/contabilidad/RetencionesPage';
 import CobrosPagosPage from './components/contabilidad/CobrosPagosPage';
 import CierresPeriodoPage from './components/contabilidad/CierresPeriodoPage';
+import NotasCreditoPage from './components/contabilidad/NotasCreditoPage';
 import RolPagoVistaPreviaPage from './components/contabilidad/RolPagoVistaPreviaPage';
 import MantenimientoPreventivoPage from './pages/MantenimientoPreventivoPage';
 import GarantiasProveedorPage from './components/inventario/GarantiasProveedorPage';
@@ -117,6 +118,7 @@ function App() {
           <Route path="/contabilidad/nomina" element={<ProtectedRole roles={['ADMIN', 'ADMINISTRADOR', 'CONTADOR', 'RECEPCION']}><NominaPage /></ProtectedRole>} />
           <Route path="/tesoreria/movimientos" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><CobrosPagosPage /></ProtectedRole>} />
           <Route path="/contabilidad/cierres-periodo" element={<ProtectedRole roles={['ADMIN', 'ADMINISTRADOR', 'CONTADOR']}><CierresPeriodoPage /></ProtectedRole>} />
+          <Route path="/contabilidad/notas-credito" element={<ProtectedRole roles={['ADMIN', 'ADMINISTRADOR', 'CONTADOR', 'RECEPCION']}><NotasCreditoPage /></ProtectedRole>} />
           <Route path="/contabilidad/nomina/rol/:id" element={<ProtectedRole roles={['ADMIN', 'ADMINISTRADOR', 'CONTADOR', 'RECEPCION']}><RolPagoVistaPreviaPage /></ProtectedRole>} />
           <Route path="/garantias-proveedor" element={<ProtectedRoute><GarantiasProveedorPage /></ProtectedRoute>} />
           <Route path="/usuarios" element={<ProtectedRole roles={['ADMIN']}><Usuarios /></ProtectedRole>} />

@@ -176,12 +176,22 @@ export const contabilidadAPI = {
     procesarMes: (periodoMes) => api.post('/nomina/procesar-mes', { periodoMes }),
     marcarPagado: (id) => api.post(`/nomina/roles/${id}/pagar`),
     pdfRol: (id) => `${API_BASE_URL}/nomina/roles/${id}/pdf`,
-  }};
+  },
+
+  notasCreditoAPI: {
+    emitir: (data) => api.post('/notas-credito/emitir', data),
+    listar: (buscar, desde, hasta) => api.get('/notas-credito', { params: { buscar, desde, hasta } }),
+    obtener: (id) => api.get(`/notas-credito/${id}`),
+    pdf: (id) => `${API_BASE_URL}/notas-credito/${id}/pdf`,
+    anular: (id, usuario) => api.post(`/notas-credito/${id}/anular`, null, { params: { usuario } }),
+  },
+};
 
 export const retencionesAPI = contabilidadAPI.retencionesAPI;
 export const tesoreriaAPI = contabilidadAPI.tesoreriaAPI;
 export const periodosAPI = contabilidadAPI.periodosAPI;
 export const nominaAPI = contabilidadAPI.nominaAPI;
+export const notasCreditoAPI = contabilidadAPI.notasCreditoAPI;
 
 export const facturaAPI = {
   emitir: (data) => api.post('/facturas', data),

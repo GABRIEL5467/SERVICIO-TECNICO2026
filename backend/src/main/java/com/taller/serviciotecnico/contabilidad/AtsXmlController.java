@@ -2,6 +2,8 @@ package com.taller.serviciotecnico.contabilidad;
 
 import com.taller.serviciotecnico.configuracion.EmpresaConfig;
 import com.taller.serviciotecnico.configuracion.EmpresaConfigService;
+import com.taller.serviciotecnico.ventas.notascredito.model.NotaCredito;
+import com.taller.serviciotecnico.ventas.notascredito.repository.NotaCreditoRepository;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +20,9 @@ import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -28,9 +32,11 @@ import java.util.*;
 public class AtsXmlController {
 
     private final EmpresaConfigService empresaConfigService;
+    private final NotaCreditoRepository notaCreditoRepository;
 
-    public AtsXmlController(EmpresaConfigService empresaConfigService) {
+    public AtsXmlController(EmpresaConfigService empresaConfigService, NotaCreditoRepository notaCreditoRepository) {
         this.empresaConfigService = empresaConfigService;
+        this.notaCreditoRepository = notaCreditoRepository;
     }
 
     @GetMapping("/xml")
@@ -91,6 +97,50 @@ public class AtsXmlController {
             // Seccion ventas
             Element ventas = doc.createElement("ventas");
             iva.appendChild(ventas);
+
+            BigDecimal montoTotalVentas = BigDecimal.ZERO;
+            LocalDateTime desde = LocalDate.of(anio, mes, 1).atStartOfDay();
+            LocalDateTime hasta = desde.plusMonths(1).minusSeconds(1);
+            List<NotaCredito> notasMes = notaCreditoRepository.findByFechaEmisionBetween(desde, hasta);
+            DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            for (NotaCredito nc : notasMes) {
+                Element venta = doc.createElement("venta");
+                ventas.appendChild(venta);
+
+                Element f = doc.createElement("fechaEmision");
+                f.setTextContent(nc.getFechaEmision() != null ? nc.getFechaEmision().format(dtf) : LocalDate.now().format(dtf));
+                venta.appendChild(f);
+
+                Element codDoc = doc.createElement("codDoc");
+                codDoc.setTextContent("04");
+                venta.appendChild(codDoc);
+
+                Element numEstab = doc.createElement("numEstab");
+                numEstab.setTextContent(nc.getEstablecimiento() != null ? nc.getEstablecimiento() : "001");
+                venta.appendChild(numEstab);
+
+                Element numPtoEmi = doc.createElement("numPtoEmi");
+                numPtoEmi.setTextContent(nc.getPuntoEmision() != null ? nc.getPuntoEmision() : "001");
+                venta.appendChild(numPtoEmi);
+
+                Element secuencial = doc.createElement("secuencial");
+                secuencial.setTextContent(nc.getSecuencial() != null ? nc.getSecuencial() : "000000001");
+                venta.appendChild(secuencial);
+
+                Element auth = doc.createElement("autorizacion");
+                auth.setTextContent(nc.getNumeroAutorizacionSri() != null ? nc.getNumeroAutorizacionSri() : "PENDIENTE");
+                venta.appendChild(auth);
+
+                Element monto = doc.createElement("montoTotal");
+                monto.setTextContent(nc.getTotal() != null ? nc.getTotal().toString() : "0.00");
+                venta.appendChild(monto);
+
+                montoTotalVentas = montoTotalVentas.add(nc.getTotal() != null ? nc.getTotal() : BigDecimal.ZERO);
+            }
+
+            Element totalVentasEl = doc.createElement("totalVentas");
+            totalVentasEl.setTextContent(montoTotalVentas.setScale(2, RoundingMode.HALF_UP).toPlainString());
+            iva.appendChild(totalVentasEl);
 
             // Seccion ventas establecimiento
             Element ventasEstab = doc.createElement("ventasEstablecimiento");

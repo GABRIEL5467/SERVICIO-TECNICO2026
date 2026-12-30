@@ -232,6 +232,14 @@ const MODULOS = [
         subtitle: 'Cierre mensual y cierre anual del contable',
         roles: ['ADMIN', 'ADMINISTRADOR', 'CONTADOR'],
       },
+      {
+        id: 'notas-credito',
+        path: '/contabilidad/notas-credito',
+        label: 'Notas de Crédito SRI',
+        Icon: Receipt,
+        subtitle: 'Emisión NC tipo 04, PDF RIDE y anulación',
+        roles: ['ADMIN', 'ADMINISTRADOR', 'CONTADOR', 'RECEPCION'],
+      },
     ],
   },
   {
