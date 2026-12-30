@@ -9,8 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/contabilidad/plan-cuentas")
-@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION','TECNICO')")
+@RequestMapping("/api/contabilidad")
 public class ContabilidadController {
     private final ContabilidadService servicio;
 
@@ -18,14 +17,15 @@ public class ContabilidadController {
         this.servicio = servicio;
     }
 
-    @GetMapping
+    @GetMapping("/plan-cuentas")
+    @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION','TECNICO')")
     public ResponseEntity<List<Map<String, Object>>> listar(
             @RequestParam(required = false) String buscar,
             @RequestParam(required = false) String tipo) {
         return ResponseEntity.ok(servicio.listarPlanCuentas(buscar, tipo));
     }
 
-    @PostMapping
+    @PostMapping("/plan-cuentas")
     @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR')")
     public ResponseEntity<?> crear(@RequestBody CuentaContable cuenta) {
         try {

@@ -64,3 +64,4 @@ yarn-error.log*
 config/gdrive-service-account.json
 backups-comsoft/
 /config/
+backend/config/

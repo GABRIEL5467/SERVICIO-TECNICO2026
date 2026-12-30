@@ -17,15 +17,18 @@ public class ContabilidadService {
     private final AsientoContableRepository asientoRepo;
     private final AsientoDetalleRepository asientoDetalleRepo;
     private final FacturaRepository facturaRepository;
+    private final PeriodoContableService periodoService;
 
     public ContabilidadService(CuentaContableRepository cuentaRepo,
                                AsientoContableRepository asientoRepo,
                                AsientoDetalleRepository asientoDetalleRepo,
-                               FacturaRepository facturaRepository) {
+                               FacturaRepository facturaRepository,
+                               PeriodoContableService periodoService) {
         this.cuentaRepo = cuentaRepo;
         this.asientoRepo = asientoRepo;
         this.asientoDetalleRepo = asientoDetalleRepo;
         this.facturaRepository = facturaRepository;
+        this.periodoService = periodoService;
     }
 
     // ---------- Inicializador NIIF Ecuador (67 cuentas) ----------
@@ -213,6 +216,8 @@ public class ContabilidadService {
                 .orElseThrow(() -> new IllegalArgumentException("Factura no encontrada: " + facturaId));
         if (asientoRepo.existsByOrigenTipoAndOrigenId("FACTURA", facturaId)) return;
 
+        periodoService.validarFechaEnPeriodoAbierto(f.getFechaEmision() != null ? f.getFechaEmision() : LocalDateTime.now());
+
         AsientoContable asiento = new AsientoContable("AS-" + facturaId, f.getFechaEmision(),
                 "Factura de venta " + f.getNumeroFacturaCompleto(), "FACTURA", facturaId);
 
@@ -320,6 +325,7 @@ public class ContabilidadService {
         }
 
         LocalDateTime fecha = fechaStr != null ? LocalDateTime.parse(fechaStr) : LocalDateTime.now();
+        periodoService.validarFechaEnPeriodoAbierto(fecha);
 
         BigDecimal totalDebe = BigDecimal.ZERO;
         BigDecimal totalHaber = BigDecimal.ZERO;
@@ -375,6 +381,7 @@ public class ContabilidadService {
 
         String numero = "NOM-" + rol.getPeriodoMes().replace("-", "") + "-" + String.format("%04d", rol.getEmpleadoId());
         java.time.LocalDateTime fecha = java.time.LocalDateTime.now();
+        periodoService.validarFechaEnPeriodoAbierto(fecha);
         String glosa = "Nómina " + rol.getPeriodoMes() + " - " + rol.getEmpleadoNombre() + " (" + rol.getEmpleadoCedula() + ")";
 
         AsientoContable asiento = new AsientoContable(numero, fecha, glosa, "NOMINA", rol.getId());

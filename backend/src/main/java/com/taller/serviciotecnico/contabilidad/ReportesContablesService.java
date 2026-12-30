@@ -1,17 +1,20 @@
 package com.taller.serviciotecnico.contabilidad;
 
 import com.taller.serviciotecnico.repository.FacturaRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class ReportesContablesService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReportesContablesService.class);
 
     private final AsientoContableRepository asientoRepo;
     private final AsientoDetalleRepository asientoDetalleRepo;
@@ -36,17 +39,22 @@ public class ReportesContablesService {
         reporte.put("hasta", hasta != null ? hasta.toString() : null);
         reporte.put("generadoEn", LocalDateTime.now().toString());
 
-        switch (tipo) {
-            case "estado-resultados" -> reporte.put("data", estadoResultados(desde, hasta));
-            case "balance-general" -> reporte.put("data", balanceGeneral(desde, hasta));
-            case "balance-comprobacion" -> reporte.put("data", balanceComprobacion(desde, hasta));
-            case "libro-diario" -> reporte.put("data", libroDiario(desde, hasta));
-            case "libro-mayor" -> reporte.put("data", libroMayor(desde, hasta));
-            case "resumen-tributario" -> reporte.put("data", resumenTributario(desde, hasta));
-            case "libro-ventas" -> reporte.put("data", libroVentas(desde, hasta));
-            case "libro-compras" -> reporte.put("data", libroCompras(desde, hasta));
-            case "retenciones" -> reporte.put("data", retenciones(desde, hasta));
-            default -> throw new IllegalArgumentException("Tipo de reporte no soportado: " + tipo);
+        try {
+            switch (tipo) {
+                case "estado-resultados" -> reporte.put("data", estadoResultados(desde, hasta));
+                case "balance-general" -> reporte.put("data", balanceGeneral(desde, hasta));
+                case "balance-comprobacion" -> reporte.put("data", balanceComprobacion(desde, hasta));
+                case "libro-diario" -> reporte.put("data", libroDiario(desde, hasta));
+                case "libro-mayor" -> reporte.put("data", libroMayor(desde, hasta));
+                case "resumen-tributario" -> reporte.put("data", resumenTributario(desde, hasta));
+                case "libro-ventas" -> reporte.put("data", libroVentas(desde, hasta));
+                case "libro-compras" -> reporte.put("data", libroCompras(desde, hasta));
+                case "retenciones" -> reporte.put("data", retenciones(desde, hasta));
+                default -> throw new IllegalArgumentException("Tipo de reporte no soportado: " + tipo);
+            }
+        } catch (Exception e) {
+            log.error("Error calculando reporte {} desde={} hasta={}", tipo, desde, hasta, e);
+            throw new IllegalArgumentException("Error calculando reporte " + tipo + ": " + e.getMessage());
         }
         return reporte;
     }
@@ -63,16 +71,18 @@ public class ReportesContablesService {
         List<CuentaContable> cuentas = cuentaRepo.findByActivaTrueOrderByCodigoAsc();
         for (CuentaContable c : cuentas) {
             BigDecimal[] dh = debeHaber.getOrDefault(c.getId(), new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
-            BigDecimal debe = dh[0];
-            BigDecimal haber = dh[1];
+            BigDecimal debe = Objects.requireNonNullElse(dh[0], BigDecimal.ZERO);
+            BigDecimal haber = Objects.requireNonNullElse(dh[1], BigDecimal.ZERO);
             BigDecimal saldo;
-            if ("DEUDORA".equals(c.getNaturaleza())) saldo = debe.subtract(haber);
-            else if ("ACREEDORA".equals(c.getNaturaleza())) saldo = haber.subtract(debe);
+            String naturaleza = c.getNaturaleza();
+            if ("DEUDORA".equalsIgnoreCase(naturaleza)) saldo = debe.subtract(haber);
+            else if ("ACREEDORA".equalsIgnoreCase(naturaleza)) saldo = haber.subtract(debe);
             else saldo = BigDecimal.ZERO;
 
-            if ("INGRESO".equals(c.getTipo())) ingresos = ingresos.add(saldo);
-            else if ("COSTO".equals(c.getTipo())) costos = costos.add(saldo);
-            else if ("GASTO".equals(c.getTipo())) gastos = gastos.add(saldo);
+            String tipo = c.getTipo();
+            if ("INGRESO".equals(tipo)) ingresos = ingresos.add(saldo);
+            else if ("COSTO".equals(tipo)) costos = costos.add(saldo);
+            else if ("GASTO".equals(tipo)) gastos = gastos.add(saldo);
         }
 
         BigDecimal utilidad = ingresos.subtract(costos).subtract(gastos);
@@ -97,14 +107,18 @@ public class ReportesContablesService {
 
         for (CuentaContable c : cuentas) {
             BigDecimal[] dh = debeHaber.getOrDefault(c.getId(), new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            BigDecimal debe = Objects.requireNonNullElse(dh[0], BigDecimal.ZERO);
+            BigDecimal haber = Objects.requireNonNullElse(dh[1], BigDecimal.ZERO);
             BigDecimal saldo;
-            if ("DEUDORA".equals(c.getNaturaleza())) saldo = dh[0].subtract(dh[1]);
-            else if ("ACREEDORA".equals(c.getNaturaleza())) saldo = dh[1].subtract(dh[0]);
+            String naturaleza = c.getNaturaleza();
+            if ("DEUDORA".equalsIgnoreCase(naturaleza)) saldo = debe.subtract(haber);
+            else if ("ACREEDORA".equalsIgnoreCase(naturaleza)) saldo = haber.subtract(debe);
             else saldo = BigDecimal.ZERO;
 
-            if ("ACTIVO".equals(c.getTipo())) activo = activo.add(saldo);
-            else if ("PASIVO".equals(c.getTipo())) pasivo = pasivo.add(saldo);
-            else if ("PATRIMONIO".equals(c.getTipo())) patrimonio = patrimonio.add(saldo);
+            String tipo = c.getTipo();
+            if ("ACTIVO".equals(tipo)) activo = activo.add(saldo);
+            else if ("PASIVO".equals(tipo)) pasivo = pasivo.add(saldo);
+            else if ("PATRIMONIO".equals(tipo)) patrimonio = patrimonio.add(saldo);
         }
 
         BigDecimal resultadoEjercicio = activo.subtract(pasivo).subtract(patrimonio);
@@ -130,14 +144,15 @@ public class ReportesContablesService {
 
         for (CuentaContable c : cuentas) {
             BigDecimal[] dh = debeHaber.getOrDefault(c.getId(), new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
-            BigDecimal debe = dh[0];
-            BigDecimal haber = dh[1];
+            BigDecimal debe = Objects.requireNonNullElse(dh[0], BigDecimal.ZERO);
+            BigDecimal haber = Objects.requireNonNullElse(dh[1], BigDecimal.ZERO);
             BigDecimal saldo;
             String naturalezaSaldo;
-            if ("DEUDORA".equals(c.getNaturaleza())) {
+            String naturaleza = c.getNaturaleza();
+            if ("DEUDORA".equalsIgnoreCase(naturaleza)) {
                 saldo = debe.subtract(haber);
                 naturalezaSaldo = saldo.compareTo(BigDecimal.ZERO) >= 0 ? "Deudor" : "Acreedor";
-            } else if ("ACREEDORA".equals(c.getNaturaleza())) {
+            } else if ("ACREEDORA".equalsIgnoreCase(naturaleza)) {
                 saldo = haber.subtract(debe);
                 naturalezaSaldo = saldo.compareTo(BigDecimal.ZERO) >= 0 ? "Acreedor" : "Deudor";
             } else {
@@ -175,9 +190,10 @@ public class ReportesContablesService {
 
         for (Map<String, Object> a : asientos) {
             List<Map<String, Object>> detalles = (List<Map<String, Object>>) a.get("detalles");
+            if (detalles == null) detalles = Collections.emptyList();
             for (Map<String, Object> d : detalles) {
-                BigDecimal debe = (BigDecimal) d.get("debe");
-                BigDecimal haber = (BigDecimal) d.get("haber");
+                BigDecimal debe = Objects.requireNonNullElse((BigDecimal) d.get("debe"), BigDecimal.ZERO);
+                BigDecimal haber = Objects.requireNonNullElse((BigDecimal) d.get("haber"), BigDecimal.ZERO);
                 totalDebe = totalDebe.add(debe);
                 totalHaber = totalHaber.add(haber);
 
@@ -232,12 +248,12 @@ public class ReportesContablesService {
             String codigo = e.getKey();
             List<Map<String, Object>> movs = e.getValue();
             CuentaContable cuenta = porCodigoCuenta.get(codigo);
-            BigDecimal debeSum = movs.stream().map(m -> (BigDecimal) m.get("debe")).reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal haberSum = movs.stream().map(m -> (BigDecimal) m.get("haber")).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal debeSum = movs.stream().map(m -> Objects.requireNonNullElse((BigDecimal) m.get("debe"), BigDecimal.ZERO)).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal haberSum = movs.stream().map(m -> Objects.requireNonNullElse((BigDecimal) m.get("haber"), BigDecimal.ZERO)).reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal saldo;
             String naturaleza = cuenta != null ? cuenta.getNaturaleza() : null;
-            if ("DEUDORA".equals(naturaleza)) saldo = debeSum.subtract(haberSum);
-            else if ("ACREEDORA".equals(naturaleza)) saldo = haberSum.subtract(debeSum);
+            if ("DEUDORA".equalsIgnoreCase(naturaleza)) saldo = debeSum.subtract(haberSum);
+            else if ("ACREEDORA".equalsIgnoreCase(naturaleza)) saldo = haberSum.subtract(debeSum);
             else saldo = BigDecimal.ZERO;
 
             granTotalDebe = granTotalDebe.add(debeSum);
@@ -283,11 +299,12 @@ public class ReportesContablesService {
         for (Map.Entry<Long, BigDecimal[]> e : debeHaber.entrySet()) {
             CuentaContable c = porId.get(e.getKey());
             if (c == null) continue;
-            BigDecimal debe = e.getValue()[0];
-            BigDecimal haber = e.getValue()[1];
+            BigDecimal debe = Objects.requireNonNullElse(e.getValue()[0], BigDecimal.ZERO);
+            BigDecimal haber = Objects.requireNonNullElse(e.getValue()[1], BigDecimal.ZERO);
             BigDecimal saldo;
-            if ("DEUDORA".equals(c.getNaturaleza())) saldo = debe.subtract(haber);
-            else if ("ACREEDORA".equals(c.getNaturaleza())) saldo = haber.subtract(debe);
+            String naturaleza = c.getNaturaleza();
+            if ("DEUDORA".equalsIgnoreCase(naturaleza)) saldo = debe.subtract(haber);
+            else if ("ACREEDORA".equalsIgnoreCase(naturaleza)) saldo = haber.subtract(debe);
             else continue;
 
             switch (c.getCodigo()) {
@@ -356,13 +373,9 @@ public class ReportesContablesService {
 
     /* ==================== HELPERS ==================== */
     private List<Object[]> saldosPorCuentaRango(LocalDateTime desde, LocalDateTime hasta) {
-        // asientoDetalleRepo.saldosPorCuenta() has no date filter; load all and filter in service
-        List<Object[]> all = asientoDetalleRepo.saldosPorCuenta();
-        List<Object[]> filtered = new ArrayList<>();
-        for (Object[] row : all) {
-            filtered.add(row);
-        }
-        return filtered;
+        // saldosPorCuenta() no incluye columna de fecha (solo cuentaId, debe, haber, count);
+        // el filtrado por fecha se aplica a nivel de asiento en listarAsientosRango.
+        return asientoDetalleRepo.saldosPorCuenta();
     }
 
     private Map<Long, BigDecimal[]> agruparSaldos(List<Object[]> rows) {
@@ -413,6 +426,9 @@ public class ReportesContablesService {
         resultado.sort((x, y) -> {
             String fx = (String) x.get("fecha");
             String fy = (String) y.get("fecha");
+            if (fx == null && fy == null) return 0;
+            if (fx == null) return 1;
+            if (fy == null) return -1;
             return fy.compareTo(fx);
         });
         return resultado;

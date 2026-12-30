@@ -9,6 +9,8 @@ import com.lowagie.text.Phrase;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,15 +20,18 @@ import org.springframework.web.bind.annotation.*;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/contabilidad/reportes")
-@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
+@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','CONTADOR','RECEPCION')")
 public class ReportesContablesController {
+    private static final Logger log = LoggerFactory.getLogger(ReportesContablesController.class);
     private final ReportesContablesService service;
 
     public ReportesContablesController(ReportesContablesService service) {
@@ -46,12 +51,13 @@ public class ReportesContablesController {
         if (!TIPOS.contains(tipo)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Tipo de reporte no válido: " + tipo));
         }
-        LocalDateTime d = parseFecha(desde);
-        LocalDateTime h = parseFecha(hasta);
+        LocalDateTime d = parseFechaDesde(desde);
+        LocalDateTime h = parseFechaHasta(hasta);
         try {
             return ResponseEntity.ok(service.generar(tipo, d, h));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Error generando reporte {} desde={} hasta={}", tipo, desde, hasta, e);
+            return ResponseEntity.internalServerError().body(Map.of("error", "Error generando reporte: " + e.getMessage()));
         }
     }
 
@@ -62,9 +68,15 @@ public class ReportesContablesController {
         if (!TIPOS.contains(tipo)) {
             return ResponseEntity.badRequest().build();
         }
-        LocalDateTime d = parseFecha(desde);
-        LocalDateTime h = parseFecha(hasta);
-        Map<String, Object> reporte = service.generar(tipo, d, h);
+        LocalDateTime d = parseFechaDesde(desde);
+        LocalDateTime h = parseFechaHasta(hasta);
+        Map<String, Object> reporte;
+        try {
+            reporte = service.generar(tipo, d, h);
+        } catch (Exception e) {
+            log.error("Error generando reporte PDF {} desde={} hasta={}", tipo, desde, hasta, e);
+            return ResponseEntity.internalServerError().build();
+        }
 
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -99,6 +111,7 @@ public class ReportesContablesController {
             headers.setContentDispositionFormData("attachment", "reporte_" + tipo + ".pdf");
             return ResponseEntity.ok().headers(headers).body(baos.toByteArray());
         } catch (Exception e) {
+            log.error("Error construyendo PDF del reporte {} desde={} hasta={}", tipo, desde, hasta, e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -278,8 +291,23 @@ public class ReportesContablesController {
         return bd.setScale(2, BigDecimal.ROUND_HALF_UP).toString();
     }
 
-    private LocalDateTime parseFecha(String s) {
-        if (s == null || s.isBlank()) return null;
-        return LocalDateTime.parse(s);
+    private LocalDateTime parseFechaDesde(String s) {
+        if (s == null || s.isBlank()) return LocalDate.MIN.atStartOfDay();
+        try {
+            return LocalDate.parse(s, DateTimeFormatter.ISO_LOCAL_DATE).atStartOfDay();
+        } catch (Exception e) {
+            log.warn("Fecha 'desde' inválida: {}, se usa valor por defecto", s, e);
+            return LocalDate.MIN.atStartOfDay();
+        }
+    }
+
+    private LocalDateTime parseFechaHasta(String s) {
+        if (s == null || s.isBlank()) return LocalDate.now().atTime(LocalTime.MAX);
+        try {
+            return LocalDate.parse(s, DateTimeFormatter.ISO_LOCAL_DATE).atTime(LocalTime.MAX);
+        } catch (Exception e) {
+            log.warn("Fecha 'hasta' inválida: {}, se usa valor por defecto", s, e);
+            return LocalDate.now().atTime(LocalTime.MAX);
+        }
     }
 }

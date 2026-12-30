@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -181,7 +181,7 @@ const MODULOS = [
     label: 'Contabilidad',
     Icon: BookOpen,
     roles: ['ADMIN', 'RECEPCION'],
-    paths: ['/contabilidad/plan-cuentas', '/contabilidad/asientos', '/contabilidad/reportes-financieros', '/contabilidad/nomina'],
+    paths: ['/contabilidad/plan-cuentas', '/contabilidad/asientos', '/contabilidad/reportes-financieros', '/contabilidad/retenciones', '/contabilidad/nomina', '/contabilidad/cierres-periodo'],
     dropdown: true,
     items: [
       {
@@ -209,11 +209,11 @@ const MODULOS = [
         roles: ['ADMIN', 'RECEPCION'],
       },
       {
-        id: 'reportes-financieros',
-        path: '/contabilidad/reportes-financieros',
-        label: 'Reportes Financieros',
-        Icon: BarChart3,
-        subtitle: 'Estados financieros y libros',
+        id: 'retenciones',
+        path: '/contabilidad/retenciones',
+        label: 'Retenciones y Tesorería',
+        Icon: Receipt,
+        subtitle: 'Retenciones de IVA/IEEC y movimientos de tesorería',
         roles: ['ADMIN', 'RECEPCION'],
       },
       {
@@ -222,7 +222,15 @@ const MODULOS = [
         label: 'Nómina y Roles de Pago',
         Icon: WalletCards,
         subtitle: 'Empleados y roles de pago NIIF',
-        roles: ['ADMIN', 'RECEPCION'],
+        roles: ['ADMIN', 'ADMINISTRADOR', 'CONTADOR', 'RECEPCION'],
+      },
+      {
+        id: 'cierres-periodo',
+        path: '/contabilidad/cierres-periodo',
+        label: 'Cierres de Período Contable',
+        Icon: Calendar,
+        subtitle: 'Cierre mensual y cierre anual del contable',
+        roles: ['ADMIN', 'ADMINISTRADOR', 'CONTADOR'],
       },
     ],
   },
@@ -393,6 +401,26 @@ export default function Navbar() {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [busquedaMenu, setBusquedaMenu] = useState('');
+
+  const normalize = (s) =>
+    s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  const resultadosMenu = useMemo(() => {
+    const q = normalize(busquedaMenu);
+    if (!q) return [];
+    const out = [];
+    MODULOS.filter((m) => m.roles.includes(user.rol)).forEach((modulo) => {
+      const entries = modulo.dropdown
+        ? (modulo.items || []).filter((i) => i.roles.includes(user.rol))
+        : [{ label: modulo.label, path: modulo.path, Icon: modulo.Icon }];
+      entries.forEach((e) => {
+        const hay = normalize(`${e.label} ${e.path}`).includes(q);
+        if (hay) out.push({ label: e.label, path: e.path, Icon: e.Icon || modulo.Icon });
+      });
+    });
+    return out;
+  }, [busquedaMenu, user.rol, MODULOS]);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notificaciones, setNotificaciones] = useState({
     ordenesPendientes: 0,
@@ -638,7 +666,7 @@ export default function Navbar() {
 
       {/* Left sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-300 w-[${sidebarWidth}px] bg-slate-950/90 backdrop-blur-2xl border-r border-white/10 shadow-2xl shadow-black/20 overflow-y-auto sidebar-scroll`}
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-300 w-[${sidebarWidth}px] bg-slate-950/90 backdrop-blur-2xl border-r border-white/10 shadow-2xl shadow-black/20 overflow-y-auto sidebar-scroll print:hidden`}
         style={{ width: sidebarWidth }}
       >
         {/* Header */}
@@ -669,17 +697,48 @@ export default function Navbar() {
           </button>
         </div>
 
-        {/* Search */}
+        {/* Search rápido de módulos */}
         {!collapsed && (
-          <div className="px-4 py-3 shrink-0">
-            <button
-              onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 w-full px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200 border border-transparent hover:border-white/10 text-sm"
-              title="Buscar (Ctrl+K)"
-            >
-              <Search className="w-4 h-4" />
-              <span className="text-slate-500">Buscar</span>
-            </button>
+          <div className="px-4 py-3 shrink-0 relative">
+            <input
+              autoFocus
+              value={busquedaMenu}
+              onChange={(e) => setBusquedaMenu(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') { setBusquedaMenu(''); setSearchOpen(false); setMobileOpen(false); }
+                else if (e.key === 'Enter' && resultadosMenu.length > 0) { navigate(resultadosMenu[0].path); setBusquedaMenu(''); setSearchOpen(false); setMobileOpen(false); }
+              }}
+              placeholder="Buscar"
+              className="w-full bg-white/5 dark:bg-slate-800 border border-white/10 dark:border-slate-600 rounded-xl px-3 py-2 pl-9 pr-8 text-sm text-slate-100 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none placeholder-slate-500 transition-all"
+            />
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+            {busquedaMenu.trim() !== '' && (
+              <button
+                onClick={() => setBusquedaMenu('')}
+                className="absolute right-3 top-2.5 w-5 h-5 rounded-full bg-white/10 dark:bg-slate-700 text-slate-300 hover:text-white hover:bg-white/20 dark:hover:bg-slate-600 flex items-center justify-center text-xs"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {busquedaMenu.trim() !== '' && (
+              <div className="mt-2 max-h-60 overflow-y-auto border border-white/10 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-900 shadow-lg z-[60]">
+                {resultadosMenu.length === 0 ? (
+                  <div className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">No se encontraron módulos</div>
+                ) : (
+                  resultadosMenu.map((item) => (
+                    <button
+                      key={item.path}
+                      onClick={() => { navigate(item.path); setBusquedaMenu(''); setSearchOpen(false); setMobileOpen(false); }}
+                      className="w-full flex items-center gap-3 px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-700 dark:text-slate-200 transition-colors"
+                    >
+                      <item.Icon className="w-4 h-4 text-slate-400" />
+                      <span className="font-medium">{item.label}</span>
+                      <span className="ml-auto text-[10px] text-slate-400 dark:text-slate-500">{item.path}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -892,7 +951,7 @@ export default function Navbar() {
       {/* Mobile menu toggle */}
       <button
         onClick={() => setMobileOpen(!mobileOpen)}
-        className="fixed left-4 top-4 z-[60] lg:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200"
+        className="fixed left-4 top-4 z-[60] lg:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all duration-200 print:hidden"
         aria-label="Abrir menú"
       >
         {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}

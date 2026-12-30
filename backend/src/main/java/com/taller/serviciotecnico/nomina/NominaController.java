@@ -6,7 +6,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import com.taller.serviciotecnico.configuracion.EmpresaConfig;
+import com.taller.serviciotecnico.configuracion.EmpresaConfigService;
+
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
@@ -16,10 +20,12 @@ public class NominaController {
 
     private final NominaService nominaService;
     private final NominaPdfService nominaPdfService;
+    private final EmpresaConfigService empresaConfigService;
 
-    public NominaController(NominaService nominaService, NominaPdfService nominaPdfService) {
+    public NominaController(NominaService nominaService, NominaPdfService nominaPdfService, EmpresaConfigService empresaConfigService) {
         this.nominaService = nominaService;
         this.nominaPdfService = nominaPdfService;
+        this.empresaConfigService = empresaConfigService;
     }
 
     /* ==================== EMPLEADOS ==================== */
@@ -98,6 +104,23 @@ public class NominaController {
     }
 
     /* ==================== PDF ROL DE PAGO INDIVIDUAL ==================== */
+
+    @GetMapping("/roles/{id}")
+    public ResponseEntity<?> obtenerRol(@PathVariable Long id) {
+        try {
+            Map<String, Object> rol = nominaService.obtenerRol(id);
+            EmpresaConfig emp = empresaConfigService.get();
+            Map<String, Object> resp = new LinkedHashMap<>(rol);
+            resp.put("empresaRazonSocial", emp.getRazonSocial());
+            resp.put("empresaRuc", emp.getRuc());
+            resp.put("empresaDireccion", emp.getDireccionMatriz());
+            resp.put("empresaTelefono", emp.getTelefono());
+            resp.put("empresaCorreo", emp.getCorreoElectronico());
+            return ResponseEntity.ok(resp);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
 
     @GetMapping("/roles/{id}/pdf")
     @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','CONTADOR','RECEPCION')")

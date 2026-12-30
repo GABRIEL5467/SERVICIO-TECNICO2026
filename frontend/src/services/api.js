@@ -148,6 +148,13 @@ export const contabilidadAPI = {
   reporte: (tipo, desde, hasta) => api.get(`/contabilidad/reportes/${tipo}`, { params: { desde, hasta } }),
   reportePdf: (tipo, desde, hasta) => `${API_BASE_URL}/contabilidad/reportes/${tipo}/pdf?${new URLSearchParams({ desde: desde || '', hasta: hasta || '' }).toString()}`,
 
+  periodosAPI: {
+    listar: () => api.get('/contabilidad/periodos'),
+    cerrar: (periodo, data) => api.post(`/contabilidad/periodos/${periodo}/cerrar`, data),
+    reabrir: (periodo, data) => api.post(`/contabilidad/periodos/${periodo}/reabrir`, data),
+    cierreAnual: (anio, data) => api.post(`/contabilidad/cierre-anual/${anio}`, data),
+  },
+
   retencionesAPI: {
     listar: (buscar, estado, tipo, desde, hasta) => api.get('/contabilidad/retenciones', { params: { buscar, estado, tipo, desde, hasta } }),
     registrar: (data) => api.post('/contabilidad/retenciones', data),
@@ -164,6 +171,7 @@ export const contabilidadAPI = {
     listarEmpleados: (buscar) => api.get('/nomina/empleados', { params: { buscar } }),
     crearEmpleado: (data) => api.post('/nomina/empleados', data),
     listarRoles: (periodoMes, estado) => api.get('/nomina/roles', { params: { periodoMes, estado } }),
+    obtenerRol: (id) => api.get(`/nomina/roles/${id}`),
     procesarEmpleado: (data) => api.post('/nomina/procesar-empleado', data),
     procesarMes: (periodoMes) => api.post('/nomina/procesar-mes', { periodoMes }),
     marcarPagado: (id) => api.post(`/nomina/roles/${id}/pagar`),
@@ -172,6 +180,7 @@ export const contabilidadAPI = {
 
 export const retencionesAPI = contabilidadAPI.retencionesAPI;
 export const tesoreriaAPI = contabilidadAPI.tesoreriaAPI;
+export const periodosAPI = contabilidadAPI.periodosAPI;
 export const nominaAPI = contabilidadAPI.nominaAPI;
 
 export const facturaAPI = {

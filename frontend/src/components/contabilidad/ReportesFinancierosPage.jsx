@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { contabilidadAPI } from '../../services/api';
+import api from '../../services/api';
 
 const REPORTES = [
   { tipo: 'estado-resultados', label: 'Estado de Resultados', subtitle: 'Ingresos, costos y gastos por periodo' },
@@ -44,9 +45,39 @@ export default function ReportesFinancierosPage() {
     finally { setLoading(false); }
   };
 
-  const handlePdf = () => {
-    const url = contabilidadAPI.reportePdf(reporte, desde, hasta);
-    window.open(url, '_blank');
+  const handleAtsXml = async () => {
+    try {
+      const anio = (desde || '').slice(0, 4) || new Date().getFullYear().toString();
+      const mes = (desde || '').slice(5, 7) || String(new Date().getMonth() + 1).padStart(2, '0');
+      const res = await api.get('/contabilidad/ats/xml', {
+        params: { anio, mes },
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/xml' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `AT${anio}${mes}.xml`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error descargando XML ATS:', err);
+      setError('Error descargando el XML ATS');
+    }
+  };
+    const handlePdf = async () => {
+    try {
+      const res = await api.get(`/contabilidad/reportes/${reporte}/pdf`, {
+        params: { desde, hasta },
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      window.open(url, '_blank');
+    } catch (err) {
+      console.error('Error descargando PDF:', err);
+      setError('Error descargando el reporte PDF');
+    }
   };
 
   const fmt = (v) => (Number(v || 0)).toFixed(2);
@@ -66,6 +97,9 @@ export default function ReportesFinancierosPage() {
         <div className="flex gap-2">
           <button onClick={handlePdf} disabled={loading || !data} className="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-sm dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:opacity-50">
             📄 Descargar PDF
+          </button>
+          <button onClick={handleAtsXml} className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-sm dark:bg-emerald-700 dark:hover:bg-emerald-600">
+            📥 Descargar XML ATS (SRI)
           </button>
         </div>
       </div>

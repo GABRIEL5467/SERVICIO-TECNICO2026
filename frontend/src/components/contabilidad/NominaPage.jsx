@@ -1,10 +1,12 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { nominaAPI } from '../../services/api';
 import api from '../../services/api';
 
 export default function NominaPage() {
   const { theme } = useTheme();
+  const navigate = useNavigate();
   const [tab, setTab] = useState('roles'); // 'roles' | 'empleados'
   const [roles, setRoles] = useState([]);
   const [empleados, setEmpleados] = useState([]);
@@ -248,7 +250,7 @@ export default function NominaPage() {
                       </span>
                     </td>
                     <td className="px-2 py-2 text-center flex gap-1 justify-center">
-                      <button onClick={() => handlePdf(r.id)} className="p-1 text-indigo-500 hover:bg-indigo-500/10 rounded" title="Descargar Rol PDF">
+                      <button onClick={() => navigate(`/contabilidad/nomina/rol/${r.id}`)} className="p-1 text-indigo-500 hover:bg-indigo-500/10 rounded" title="Ver Rol PDF">
                         📄
                       </button>
                       {r.estado !== 'PAGADO' && (
