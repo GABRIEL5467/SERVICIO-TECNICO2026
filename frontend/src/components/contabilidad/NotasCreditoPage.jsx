@@ -5,17 +5,16 @@ import { notasCreditoAPI, facturaAPI } from '../../services/api';
 export default function NotasCreditoPage() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const bg = isDark ? 'bg-gray-900 text-gray-100' : 'bg-white text-gray-900';
-  const panel = isDark ? 'bg-gray-800 text-gray-100 border-gray-700' : 'bg-white text-gray-900 border-gray-200';
-  const input = isDark ? 'bg-gray-700 text-gray-100 border-gray-600 focus:ring-blue-500 focus:border-blue-500' : 'bg-white text-gray-900 border-gray-300 focus:ring-blue-500 focus:border-blue-500';
-  const btn = isDark ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white';
-  const btnDanger = isDark ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-red-600 hover:bg-red-700 text-white';
-  const btnSecondary = isDark ? 'bg-gray-600 hover:bg-gray-500 text-white' : 'bg-gray-200 hover:bg-gray-300 text-gray-900';
-  const tableHead = isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600';
-  const row = isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200';
-  const textMuted = isDark ? 'text-gray-400' : 'text-gray-500';
+  const bg = isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
+  const panel = isDark ? 'bg-slate-800 text-slate-100 border-slate-700' : 'bg-white text-slate-900 border-slate-200';
+  const input = isDark ? 'bg-slate-900 border-slate-600 text-slate-100 focus:ring-emerald-500 focus:border-emerald-500' : 'bg-white border-slate-300 text-slate-900 focus:ring-emerald-500 focus:border-emerald-500';
+  const btn = isDark ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white';
+  const btnSecondary = isDark ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-900';
+  const tableHead = isDark ? 'bg-slate-800/50 text-slate-400' : 'bg-slate-100 text-slate-500';
+  const row = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
+  const textMuted = isDark ? 'text-slate-400' : 'text-slate-500';
   const modalBackdrop = isDark ? 'bg-black/60' : 'bg-black/40';
-  const modalPanel = isDark ? 'bg-gray-800 text-gray-100 border-gray-600' : 'bg-white text-gray-900 border-gray-300';
+  const modalPanel = isDark ? 'bg-slate-900 text-slate-100 border-slate-700/80' : 'bg-white text-slate-900 border-slate-200';
 
   const [notas, setNotas] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -24,7 +23,6 @@ export default function NotasCreditoPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [emitLoading, setEmitLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(null);
-  const [selectedForPdf, setSelectedForPdf] = useState(null);
 
   const [form, setForm] = useState({
     facturaId: '',
@@ -34,10 +32,11 @@ export default function NotasCreditoPage() {
     subtotal0: '0',
     valorIva15: '0',
     total: '0',
-    items: [{ productoId: '', codigoProducto: '', descripcion: '', cantidad: 1, precioUnitario: '0', tarifaIva: '15.00', seriesImeisDevueltos: '' }],
+    items: [],
   });
 
   const [facturas, setFacturas] = useState([]);
+  const [facturaSel, setFacturaSel] = useState(null);
 
   useEffect(() => {
     cargarNotas();
@@ -66,24 +65,6 @@ export default function NotasCreditoPage() {
     return isNaN(n) ? '0.00' : n.toFixed(2);
   };
 
-  const abrirEmision = () => {
-    setForm({
-      facturaId: '', motivo: '', reingresaInventario: true,
-      subtotal15: '0', subtotal0: '0', valorIva15: '0', total: '0',
-      items: [{ productoId: '', codigoProducto: '', descripcion: '', cantidad: 1, precioUnitario: '0', tarifaIva: '15.00', seriesImeisDevueltos: '' }],
-    });
-    setModalOpen(true);
-  };
-
-  const cerrarModal = () => setModalOpen(false);
-
-  const onItemChange = (idx, field, value) => {
-    const items = [...form.items];
-    items[idx][field] = value;
-    recalcular(items);
-    setForm({ ...form, items });
-  };
-
   const recalcular = (items) => {
     let s15 = 0, s0 = 0, iv15 = 0, tot = 0;
     items.forEach(it => {
@@ -94,29 +75,111 @@ export default function NotasCreditoPage() {
       if (tarifa > 0) { s15 += sub; iv15 += sub * (tarifa / 100); } else { s0 += sub; }
       tot += sub + (tarifa > 0 ? sub * (tarifa / 100) : 0);
     });
-    setForm(prev => ({
-      ...prev,
-      subtotal15: s15.toFixed(2),
-      subtotal0: s0.toFixed(2),
-      valorIva15: iv15.toFixed(2),
-      total: tot.toFixed(2),
-      items,
+    return { subtotal15: s15.toFixed(2), subtotal0: s0.toFixed(2), valorIva15: iv15.toFixed(2), total: tot.toFixed(2) };
+  };
+
+  const aplicarTotales = (items) => {
+    const normalizados = items.map(it => ({
+      ...it,
+      subtotal: ((parseInt(it.cantidad) || 0) * (parseFloat(it.precioUnitario) || 0)).toFixed(2),
     }));
+    const t = recalcular(normalizados);
+    setForm(prev => ({ ...prev, ...t, items: normalizados }));
+  };
+
+  const abrirEmision = () => {
+    setForm({
+      facturaId: '', motivo: '', reingresaInventario: true,
+      subtotal15: '0', subtotal0: '0', valorIva15: '0', total: '0',
+      items: [],
+    });
+    setFacturaSel(null);
+    setModalOpen(true);
+  };
+
+  const cerrarModal = () => setModalOpen(false);
+
+  const cargarDetalleFactura = async (facturaId) => {
+    try {
+      const res = await facturaAPI.obtener(facturaId);
+      const f = res.data;
+      if (!f) return;
+      setFacturaSel(f);
+
+      if (!f.detalles || f.detalles.length === 0) {
+        setForm(prev => ({ ...prev, facturaId, items: [], subtotal15: '0', subtotal0: '0', valorIva15: '0', total: '0' }));
+        return;
+      }
+
+      const items = f.detalles.map(d => ({
+        productoId: d.productoId ? d.productoId.toString() : '',
+        codigoProducto: d.codigoProducto || '',
+        descripcion: d.descripcion || '',
+        cantidad: (d.cantidad || 1).toString(),
+        precioUnitario: (d.precioUnitarioSinIva || 0).toString(),
+        tarifaIva: (d.valorIva && d.valorIva > 0) ? '15.00' : '0.00',
+        seriesImeisDevueltos: d.seriesImeisVendidos || '',
+        subtotal: ((d.cantidad || 1) * (d.precioUnitarioSinIva || 0)).toFixed(2),
+      }));
+
+      const t = recalcular(items);
+      setForm(prev => ({
+        ...prev,
+        facturaId,
+        motivo: `Devolución de mercadería por garantía - Factura ${f.numeroFacturaCompleto}`,
+        ...t,
+        items,
+      }));
+    } catch (e) {
+      setError('Error cargando detalle de la factura');
+    }
+  };
+
+  const onFacturaChange = (e) => {
+    const id = e.target.value;
+    if (id) {
+      setForm(prev => ({ ...prev, facturaId: id }));
+      cargarDetalleFactura(id);
+    } else {
+      setFacturaSel(null);
+      setForm(prev => ({
+        ...prev,
+        facturaId: '', motivo: '', items: [],
+        subtotal15: '0', subtotal0: '0', valorIva15: '0', total: '0',
+      }));
+    }
+  };
+
+  const onItemChange = (idx, field, value) => {
+    const items = [...form.items];
+    items[idx][field] = value;
+    aplicarTotales(items);
   };
 
   const agregarItem = () => {
-    const items = [...form.items, { productoId: '', codigoProducto: '', descripcion: '', cantidad: 1, precioUnitario: '0', tarifaIva: '15.00', seriesImeisDevueltos: '' }];
-    setForm({ ...form, items });
+    const items = [...form.items, { productoId: '', codigoProducto: '', descripcion: '', cantidad: '1', precioUnitario: '0', tarifaIva: '15.00', seriesImeisDevueltos: '', subtotal: '0' }];
+    aplicarTotales(items);
   };
 
   const removerItem = (idx) => {
     if (form.items.length <= 1) return;
     const items = form.items.filter((_, i) => i !== idx);
-    recalcular(items);
-    setForm({ ...form, items });
+    aplicarTotales(items);
   };
 
   const emitir = async () => {
+    if (!form.facturaId) {
+      setError('Debe seleccionar la factura original a modificar.');
+      return;
+    }
+    if (!form.motivo || !form.motivo.trim()) {
+      setError('El motivo de la nota de crédito es obligatorio.');
+      return;
+    }
+    if (!form.items.some(it => (parseInt(it.cantidad) || 0) > 0)) {
+      setError('La nota de crédito debe tener al menos un ítem con cantidad mayor a cero.');
+      return;
+    }
     const payload = {
       facturaId: parseInt(form.facturaId),
       motivo: form.motivo,
@@ -132,7 +195,7 @@ export default function NotasCreditoPage() {
         cantidad: parseInt(it.cantidad) || 0,
         precioUnitario: parseFloat(it.precioUnitario) || 0,
         tarifaIva: parseFloat(it.tarifaIva) || 0,
-        subtotal: parseFloat(it.subtotal) || 0,
+        subtotal: (parseInt(it.cantidad) || 0) * (parseFloat(it.precioUnitario) || 0),
         seriesImeisDevueltos: it.seriesImeisDevueltos,
       })),
     };
@@ -150,9 +213,28 @@ export default function NotasCreditoPage() {
 
   const descargarPdf = async (id) => {
     setPdfLoading(id);
+    setError(null);
     try {
       const res = await notasCreditoAPI.pdf(id);
-      const url = window.URL.createObjectURL(new Blob([res.data]));
+
+      if (res.status !== 200) {
+        setError('Error descargando PDF: respuesta inválida del servidor');
+        return;
+      }
+
+      const data = res.data;
+      if (!(data instanceof Blob) || data.size <= 100) {
+        try {
+          const text = await data.text();
+          const json = JSON.parse(text);
+          setError(json.error || json.message || 'Error descargando PDF');
+        } catch (e) {
+          setError('Error descargando PDF: contenido inválido');
+        }
+        return;
+      }
+
+      const url = window.URL.createObjectURL(data);
       const a = document.createElement('a');
       a.href = url;
       a.download = `nota-credito-${id}.pdf`;
@@ -161,7 +243,7 @@ export default function NotasCreditoPage() {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (err) {
-      setError('Error descargando PDF');
+      setError(err.response?.data?.error || err.message || 'Error descargando PDF');
     } finally { setPdfLoading(null); }
   };
 
@@ -181,8 +263,8 @@ export default function NotasCreditoPage() {
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
           <div>
-            <h1 className="text-2xl font-bold">Notas de Crédito Electrónicas (SRI tipo 04)</h1>
-            <p className={`${textMuted} text-sm`}>Emisión, listado, descarga de PDF (estilo RIDE) y anulación de notas de crédito.</p>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white">Notas de Crédito Electrónicas (SRI tipo 04)</h1>
+            <p className={`${textMuted} text-xs`}>Emisión, listado, descarga de PDF (estilo RIDE) y anulación de notas de crédito.</p>
           </div>
           <button onClick={abrirEmision} className={btn} disabled={emitLoading}>
             {emitLoading ? 'Procesando...' : '+ Emitir Nota de Crédito'}
@@ -190,13 +272,13 @@ export default function NotasCreditoPage() {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded border border-red-500 bg-red-500/10 text-red-400 text-sm">{error}</div>
+          <div className="mb-4 p-3 rounded border border-emerald-500 bg-emerald-500/10 text-emerald-500 text-sm">{error}</div>
         )}
         {saved && (
-          <div className="mb-4 p-3 rounded border border-green-500 bg-green-500/10 text-green-400 text-sm">{saved}</div>
+          <div className="mb-4 p-3 rounded border border-emerald-500 bg-emerald-500/10 text-emerald-500 text-sm">{saved}</div>
         )}
 
-        <div className={`${panel} border rounded-lg p-5`}>
+        <div className={`${panel} border rounded-xl p-5`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -212,9 +294,9 @@ export default function NotasCreditoPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan="7" className="p-4 text-center">{textMuted}>Cargando...</td></tr>
+                  <tr><td colSpan="7" className="p-4 text-center"><span className={textMuted}>Cargando...</span></td></tr>
                 ) : notas.length === 0 ? (
-                  <tr><td colSpan="7" className="p-4 text-center">{textMuted}>No hay notas de crédito registradas.</td></tr>
+                  <tr><td colSpan="7" className="p-4 text-center"><span className={textMuted}>No hay notas de crédito registradas.</span></td></tr>
                 ) : (
                   notas.map(n => (
                     <tr key={n.id} className={row}>
@@ -223,12 +305,12 @@ export default function NotasCreditoPage() {
                       <td className="p-2">{n.facturaModificada?.numeroFacturaCompleto || '—'}</td>
                       <td className="p-2">{n.motivo}</td>
                       <td className="p-2 text-right font-mono">${fmtMoneda(n.total)}</td>
-                      <td className="p-2 text-center"><span className={`px-2 py-0.5 rounded text-xs ${n.estado === 'ANULADA' ? (isDark ? 'bg-red-900/50 text-red-400' : 'bg-red-100 text-red-700') : (isDark ? 'bg-green-900/50 text-green-400' : 'bg-green-100 text-green-700')}`}>{n.estado}</span></td>
+                      <td className="p-2 text-center"><span className={`px-2 py-0.5 rounded text-xs ${n.estado === 'ANULADA' ? (isDark ? 'bg-emerald-900/50 text-emerald-400' : 'bg-emerald-100 text-emerald-700') : (isDark ? 'bg-slate-700/50 text-slate-400' : 'bg-slate-100 text-slate-700')}`}>{n.estado}</span></td>
                       <td className="p-2 text-center">
                         <button onClick={() => descargarPdf(n.id)} disabled={pdfLoading === n.id} className={btnSecondary} title="PDF">
                           {pdfLoading === n.id ? '...' : 'PDF'}
                         </button>
-                        <button onClick={() => anular(n.id)} disabled={n.estado === 'ANULADA'} className={`ml-1 ${btnDanger} text-xs px-2 py-1`} title="Anular">
+                        <button onClick={() => anular(n.id)} disabled={n.estado === 'ANULADA'} className={`ml-1 ${btnSecondary} text-xs px-2 py-1`} title="Anular">
                           Anular
                         </button>
                       </td>
@@ -242,79 +324,168 @@ export default function NotasCreditoPage() {
 
         {modalOpen && (
           <div className={`${modalBackdrop} fixed inset-0 z-50 flex items-center justify-center p-4`} onClick={cerrarModal}>
-            <div className={`${modalPanel} border rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto`} onClick={e => e.stopPropagation()}>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-bold">Emitir Nota de Crédito</h2>
-                <button onClick={cerrarModal} className={`${btnSecondary} px-3 py-1 text-sm rounded`}>Cerrar</button>
+            <div className={`${modalPanel} border rounded-2xl p-0 w-full max-w-4xl max-h-[95vh] flex flex-col`} onClick={e => e.stopPropagation()}>
+              {/* Cabecera del modal */}
+              <div className="p-5 border-b border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/80 rounded-t-2xl">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300">
+                      COMPROBANTE ELECTRÓNICO SRI · CÓDIGO 04
+                    </span>
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-1">Emitir Nota de Crédito</h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Seleccione la factura autorizada a modificar y confirme los bienes/servicios e IMEIs que reingresan.</p>
+                  </div>
+                  <button onClick={cerrarModal} className={`${btnSecondary} p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-700`}>
+                    ✕
+                  </button>
+                </div>
               </div>
 
-              <form onSubmit={e => e.preventDefault()} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">{isDark ? 'text-gray-300' : 'text-gray-700'}>Factura origen</label>
-                    <select value={form.facturaId} onChange={e => setForm({...form, facturaId: e.target.value})} className={`w-full ${input} p-2 rounded text-sm`}>
-                      <option value="">Seleccionar factura</option>
+              <div className="p-5 overflow-y-auto max-h-[70vh]">
+                {/* ① Documento que se modifica */}
+                <div className="mb-6">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-1">
+                    <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 px-1.5 py-0.5 rounded text-[10px]">①</span>
+                    Documento que se modifica
+                  </h3>
+
+                  <div className="mb-4">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Factura origen *</label>
+                    <select value={form.facturaId} onChange={onFacturaChange} className={`w-full ${input} border rounded-lg px-3 py-2 text-sm`}>
+                      <option value="">Seleccionar factura autorizada</option>
                       {facturas.map(f => (
-                        <option key={f.id} value={f.id}>{f.numeroFacturaCompleto || `Factura #${f.id}`} - ${fmtMoneda(f.total || 0)}</option>
+                        <option key={f.id} value={f.id}>{f.numeroFacturaCompleto} — ${f.clienteNombre || '—'} (${'$' + fmtMoneda(f.totalFactura)})</option>
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">{isDark ? 'text-gray-300' : 'text-gray-700'}>Motivo</label>
-                    <input value={form.motivo} onChange={e => setForm({...form, motivo: e.target.value})} placeholder="Ej: Devolución por garantía" className={`w-full ${input} p-2 rounded text-sm`} />
-                  </div>
-                  <div className="md:col-span-2 flex items-center gap-2">
-                    <input type="checkbox" checked={form.reingresaInventario} onChange={e => setForm({...form, reingresaInventario: e.target.checked})} className="rounded" />
-                    <label className="text-sm">{isDark ? 'text-gray-300' : 'text-gray-700'}>Reingresar al inventario</label>
-                  </div>
-                </div>
 
-                <div className="border-t pt-4">
-                  <h3 className="text-sm font-semibold mb-3">{isDark ? 'text-gray-300' : 'text-gray-700'}>Ítems devueltos</h3>
-                  <div className="space-y-2">
-                    {form.items.map((it, idx) => (
-                      <div key={idx} className="grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
-                        <input value={it.codigoProducto} onChange={e => onItemChange(idx, 'codigoProducto', e.target.value)} placeholder="Código producto" className={input} />
-                        <input value={it.descripcion} onChange={e => onItemChange(idx, 'descripcion', e.target.value)} placeholder="Descripción" className={input} />
-                        <input type="number" value={it.cantidad} onChange={e => onItemChange(idx, 'cantidad', e.target.value)} placeholder="Cant." className={input} />
-                        <input type="number" step="0.01" value={it.precioUnitario} onChange={e => onItemChange(idx, 'precioUnitario', e.target.value)} placeholder="Precio unit." className={input} />
-                        <select value={it.tarifaIva} onChange={e => onItemChange(idx, 'tarifaIva', e.target.value)} className={input}>
-                          <option value="0">0%</option>
-                          <option value="15">15%</option>
-                        </select>
-                        <button type="button" onClick={() => removerItem(idx)} disabled={form.items.length <= 1} className={`p-1.5 rounded ${isDark ? 'bg-red-900/50 text-red-400 hover:bg-red-800' : 'bg-red-100 text-red-700 hover:bg-red-200'}`} title="Eliminar">×</button>
+                  {facturaSel && (
+                    <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 mb-4">
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                        <div>
+                          <span className="block text-slate-500 dark:text-slate-400">Cliente</span>
+                          <span className="font-medium">{facturaSel.clienteNombre || '—'}</span>
+                        </div>
+                        <div>
+                          <span className="block text-slate-500 dark:text-slate-400">Cédula / RUC</span>
+                          <span className="font-medium">{facturaSel.clienteIdentificacion || '—'}</span>
+                        </div>
+                        <div>
+                          <span className="block text-slate-500 dark:text-slate-400">Fecha de factura original</span>
+                          <span className="font-medium">—</span>
+                        </div>
+                        <div>
+                          <span className="block text-slate-500 dark:text-slate-400">Condición de pago</span>
+                          <span className={`font-medium ${facturaSel.condicionPago === 'CREDITO' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}`}>
+                            {facturaSel.condicionPago === 'CREDITO' ? 'Crédito — rebajará saldo en Cartera' : 'Contado'}
+                          </span>
+                        </div>
                       </div>
-                    ))}
-                    <div className="md:col-span-6 pt-1">
-                      <button type="button" onClick={agregarItem} className={`${btnSecondary} text-xs px-2 py-1 rounded`}>+ Agregar ítem</button>
+                    </div>
+                  )}
+
+                  <div className="mb-4">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Motivo de la Nota de Crédito *</label>
+                    <input value={form.motivo} onChange={e => setForm({...form, motivo: e.target.value})} placeholder="Ej: Devolución de mercadería por garantía" className={`w-full ${input} border rounded-lg px-3 py-2 text-sm`} />
+                  </div>
+
+                  <div className="flex items-start gap-2">
+                    <input type="checkbox" checked={form.reingresaInventario} onChange={e => setForm({...form, reingresaInventario: e.target.checked})} className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500" />
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 dark:text-slate-200">📦 Reingresar productos e IMEIs al inventario (Kardex)</label>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Al marcar, los productos y series IMEI devueltos volverán al stock disponible.</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 border-t">
-                  <div>
-                    <label className="block text-xs font-medium mb-1">{isDark ? 'text-gray-400' : 'text-gray-500'} Subtotal 15%</label>
-                    <input readOnly value={form.subtotal15} className={`w-full ${input} p-2 rounded text-sm text-right`} />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">{isDark ? 'text-gray-400' : 'text-gray-500'} Subtotal 0%</label>
-                    <input readOnly value={form.subtotal0} className={`w-full ${input} p-2 rounded text-sm text-right`} />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">{isDark ? 'text-gray-400' : 'text-gray-500'} IVA 15%</label>
-                    <input readOnly value={form.valorIva15} className={`w-full ${input} p-2 rounded text-sm text-right`} />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">{isDark ? 'text-gray-400' : 'text-gray-500'} Total</label>
-                    <input readOnly value={form.total} className={`w-full ${input} p-2 rounded text-sm text-right font-bold`} />
-                  </div>
-                </div>
+                {/* ② Detalle de ítems */}
+                <div className="mb-6">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-1">
+                    <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 px-1.5 py-0.5 rounded text-[10px]">②</span>
+                    Detalle de ítems e IMEIs a devolver
+                  </h3>
 
-                <div className="flex justify-end gap-2 pt-4">
-                  <button type="button" onClick={cerrarModal} className={btnSecondary} disabled={emitLoading}>Cancelar</button>
-                  <button type="button" onClick={emitir} className={btn} disabled={emitLoading}>{emitLoading ? 'Emitiendo...' : 'Emitir Nota de Crédito'}</button>
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-12 gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                      <span className="col-span-5">Descripción</span>
+                      <span className="col-span-2 text-right">Cant.</span>
+                      <span className="col-span-2 text-right">P. Unitario</span>
+                      <span className="col-span-1 text-right">IVA</span>
+                      <span className="col-span-1"></span>
+                      <span className="col-span-1"></span>
+                    </div>
+                    {form.items.map((it, idx) => (
+                      <div key={idx} className="grid grid-cols-12 gap-2 items-end border-b border-slate-100 dark:border-slate-800 pb-2">
+                        <input value={it.descripcion} onChange={e => onItemChange(idx, 'descripcion', e.target.value)} placeholder="Descripción" className={`col-span-5 ${input} border rounded px-2 py-1 text-xs`} />
+                        <input type="number" value={it.cantidad} onChange={e => onItemChange(idx, 'cantidad', e.target.value)} placeholder="Cant." className={`col-span-2 ${input} border rounded px-2 py-1 text-xs text-right`} />
+                        <input type="number" step="0.01" value={it.precioUnitario} onChange={e => onItemChange(idx, 'precioUnitario', e.target.value)} placeholder="P. Unitario" className={`col-span-2 ${input} border rounded px-2 py-1 text-xs text-right`} />
+                        <select value={String(it.tarifaIva || 15)} onChange={e => onItemChange(idx, 'tarifaIva', e.target.value)} className={`col-span-1 ${input} border rounded px-1 py-1 text-xs`}>
+                          <option value="0">0%</option>
+                          <option value="15">15%</option>
+                        </select>
+                        <span className="col-span-1"></span>
+                        <button type="button" onClick={() => removerItem(idx)} disabled={form.items.length <= 1} className={`col-span-1 p-1 rounded ${isDark ? 'bg-emerald-900/50 text-emerald-400 hover:bg-emerald-800' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}`} title="Eliminar">×</button>
+                      </div>
+                    ))}
+                    {form.items.map((it, idx) => {
+                      if (it.seriesImeisDevueltos && it.seriesImeisDevueltos.trim()) {
+                        return (
+                          <div key={`imei-${idx}`} className="ml-20 text-xs">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-800/50">
+                              S/N - IMEI devuelto: {it.seriesImeisDevueltos}
+                            </span>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })}
+                    <div className="pt-2">
+                      <button type="button" onClick={agregarItem} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">+ Agregar ítem</button>
+                    </div>
+                  </div>
                 </div>
-              </form>
+              </div>
+
+              {/* ③ Resumen inferior */}
+              <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded-b-2xl">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-0">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
+                    <div>
+                      <span className="block text-slate-500 dark:text-slate-400">Subtotal 15%</span>
+                      <span className="font-medium text-right">${fmtMoneda(form.subtotal15)}</span>
+                    </div>
+                    <div>
+                      <span className="block text-slate-500 dark:text-slate-400">Subtotal 0%</span>
+                      <span className="font-medium text-right">${fmtMoneda(form.subtotal0)}</span>
+                    </div>
+                    <div>
+                      <span className="block text-slate-500 dark:text-slate-400">IVA 15%</span>
+                      <span className="font-medium text-right">${fmtMoneda(form.valorIva15)}</span>
+                    </div>
+                  </div>
+                  <div className="md:w-80 ml-auto mt-2 md:mt-0 bg-slate-900 text-white rounded-xl px-4 py-3 flex justify-between items-center font-bold">
+                    <span>Total Nota de Crédito</span>
+                    <span className="text-lg">{'$' + fmtMoneda(form.total)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-3 pt-4 mt-4 border-t border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => cerrarModal()}
+                    style={{ padding: '10px 18px', borderRadius: '8px', border: '1px solid #475569', backgroundColor: '#1e293b', color: '#f8fafc', fontWeight: 500, cursor: 'pointer' }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={emitir}
+                    disabled={emitLoading}
+                    style={{ padding: '10px 22px', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#ffffff', fontWeight: 600, cursor: emitLoading ? 'not-allowed' : 'pointer', opacity: emitLoading ? 0.7 : 1, boxShadow: '0 4px 12px rgba(5, 150, 105, 0.35)' }}
+                  >
+                    {emitLoading ? 'Emitiendo...' : '✓ Emitir Nota de Crédito'}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}

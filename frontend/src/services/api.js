@@ -182,7 +182,7 @@ export const contabilidadAPI = {
     emitir: (data) => api.post('/notas-credito/emitir', data),
     listar: (buscar, desde, hasta) => api.get('/notas-credito', { params: { buscar, desde, hasta } }),
     obtener: (id) => api.get(`/notas-credito/${id}`),
-    pdf: (id) => `${API_BASE_URL}/notas-credito/${id}/pdf`,
+    pdf: (id) => api.get(`/notas-credito/${id}/pdf`, { responseType: 'blob' }),
     anular: (id, usuario) => api.post(`/notas-credito/${id}/anular`, null, { params: { usuario } }),
   },
 };

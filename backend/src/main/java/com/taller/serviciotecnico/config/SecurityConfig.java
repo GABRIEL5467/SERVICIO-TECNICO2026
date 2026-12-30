@@ -64,6 +64,7 @@ public class SecurityConfig {
 						.requestMatchers("/api/ordenes/**/pdf").permitAll()
 						.requestMatchers("/api/proformas/**/pdf").permitAll()
 						.requestMatchers("/api/cartera/corte-caja/pdf").hasAnyRole("ADMIN", "ADMINISTRADOR", "RECEPCION")
+						.requestMatchers("/api/notas-credito/**/pdf").hasAnyRole("ADMIN", "ADMINISTRADOR", "RECEPCION", "CONTADOR")
 						.requestMatchers(HttpMethod.POST, "/api/cartera/corte-caja").hasAnyRole("ADMIN", "ADMINISTRADOR", "RECEPCION")
 						.requestMatchers("/api/publico/consulta-orden").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/publico/consulta-orden/aprobar-proforma").permitAll()

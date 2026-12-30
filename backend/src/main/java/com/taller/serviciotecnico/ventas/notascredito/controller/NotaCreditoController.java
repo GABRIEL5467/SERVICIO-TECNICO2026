@@ -6,6 +6,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -58,11 +59,13 @@ public class NotaCreditoController {
     }
 
     @GetMapping("/{id}/pdf")
+    @Transactional(readOnly = true)
     public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
         byte[] b = pdfService.generar(id);
         String filename = "nota-credito-" + id + ".pdf";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(b.length))
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(b);
     }

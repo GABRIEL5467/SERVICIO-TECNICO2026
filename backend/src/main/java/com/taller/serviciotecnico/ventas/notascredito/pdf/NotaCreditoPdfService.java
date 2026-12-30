@@ -19,6 +19,8 @@ import com.taller.serviciotecnico.ventas.notascredito.model.NotaCredito;
 import com.taller.serviciotecnico.ventas.notascredito.model.NotaCreditoItem;
 import com.taller.serviciotecnico.ventas.notascredito.repository.NotaCreditoRepository;
 import com.taller.serviciotecnico.pdf.PdfEstilosHelper;
+import com.taller.serviciotecnico.model.Cliente;
+import com.taller.serviciotecnico.model.Factura;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
@@ -33,6 +35,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class NotaCreditoPdfService {
@@ -71,6 +74,8 @@ public class NotaCreditoPdfService {
     @Transactional(readOnly = true)
     public byte[] generar(Long notaCreditoId) {
         NotaCredito nc = repo.findById(notaCreditoId).orElseThrow(() -> new IllegalArgumentException("Nota de crédito no encontrada"));
+        Factura facturaModificada = nc.getFacturaModificada();
+        Cliente cliente = facturaModificada != null ? facturaModificada.getCliente() : null;
         List<NotaCreditoItem> items = nc.getItems() != null ? nc.getItems() : List.of();
         try {
             Document doc = new Document(PageSize.A4, 25, 25, 25, 25);
@@ -116,12 +121,12 @@ public class NotaCreditoPdfService {
             dt.setBorderWidth(0.5f);
             dt.setBorderColor(BORDE);
             dt.setPadding(6);
-            dt.addElement(new Paragraph(razonSocial, fnt(true, false, 10, PdfEstilosHelper.DARK)));
-            dt.addElement(linea("Matriz: " + direccionMatriz, 8, PdfEstilosHelper.DARK, false));
-            dt.addElement(linea("Establecimiento: " + direccionEstablecimiento, 8, PdfEstilosHelper.DARK, false));
-            dt.addElement(linea("TELF: " + telefono, 8, PdfEstilosHelper.DARK, false));
-            dt.addElement(linea("OBLIGADO A LLEVAR CONTABILIDAD: " + obligadoContabilidad, 8, PdfEstilosHelper.DARK, false));
-            Paragraph reg = new Paragraph(regimenFiscal, fnt(true, false, 8, PdfEstilosHelper.DARK));
+            dt.addElement(new Paragraph(Objects.requireNonNullElse(razonSocial, ""), fnt(true, false, 10, PdfEstilosHelper.DARK)));
+            dt.addElement(linea("Matriz: " + Objects.requireNonNullElse(direccionMatriz, ""), 8, PdfEstilosHelper.DARK, false));
+            dt.addElement(linea("Establecimiento: " + Objects.requireNonNullElse(direccionEstablecimiento, ""), 8, PdfEstilosHelper.DARK, false));
+            dt.addElement(linea("TELF: " + Objects.requireNonNullElse(telefono, ""), 8, PdfEstilosHelper.DARK, false));
+            dt.addElement(linea("OBLIGADO A LLEVAR CONTABILIDAD: " + Objects.requireNonNullElse(obligadoContabilidad, ""), 8, PdfEstilosHelper.DARK, false));
+            Paragraph reg = new Paragraph(Objects.requireNonNullElse(regimenFiscal, ""), fnt(true, false, 8, PdfEstilosHelper.DARK));
             reg.setSpacingBefore(2);
             dt.addElement(reg);
             datosTaller.addCell(dt);
@@ -133,7 +138,7 @@ public class NotaCreditoPdfService {
             colDer.setBorderColor(BORDE);
             colDer.setPadding(6);
 
-            Paragraph rucP = new Paragraph("R.U.C.: " + ruc, fnt(true, false, 11, PdfEstilosHelper.DARK));
+            Paragraph rucP = new Paragraph("R.U.C.: " + Objects.requireNonNullElse(ruc, ""), fnt(true, false, 11, PdfEstilosHelper.DARK));
             rucP.setAlignment(Element.ALIGN_CENTER);
             colDer.addElement(rucP);
 
@@ -141,7 +146,7 @@ public class NotaCreditoPdfService {
             tipoDoc.setAlignment(Element.ALIGN_CENTER);
             colDer.addElement(tipoDoc);
 
-            Paragraph num = new Paragraph("No. " + nc.getNumeroFormateado(), fnt(true, false, 11, AZUL));
+            Paragraph num = new Paragraph("No. " + Objects.requireNonNullElse(nc.getNumeroFormateado(), "-"), fnt(true, false, 11, AZUL));
             num.setAlignment(Element.ALIGN_CENTER);
             colDer.addElement(num);
 
@@ -157,7 +162,7 @@ public class NotaCreditoPdfService {
             amb.setWidthPercentage(100);
             amb.setWidths(new float[]{1, 1, 1, 1});
             amb.addCell(celdaSinBorde("AMBIENTE:", true, 7.5f, PdfEstilosHelper.DARK));
-            amb.addCell(celdaSinBorde(ambiente, false, 7.5f, PdfEstilosHelper.DARK));
+            amb.addCell(celdaSinBorde(Objects.requireNonNullElse(ambiente, ""), false, 7.5f, PdfEstilosHelper.DARK));
             amb.addCell(celdaSinBorde("EMISIÓN:", true, 7.5f, PdfEstilosHelper.DARK));
             amb.addCell(celdaSinBorde("NORMAL", false, 7.5f, PdfEstilosHelper.DARK));
             colDer.addElement(amb);
@@ -186,7 +191,7 @@ public class NotaCreditoPdfService {
                 barcodeImg.setAlignment(Element.ALIGN_CENTER);
                 colDer.addElement(barcodeImg);
             } catch (Exception e) {
-                Paragraph fallback = new Paragraph(nc.getClaveAccesoSri(), fnt(false, false, 6.5f, PdfEstilosHelper.DARK));
+                Paragraph fallback = new Paragraph(Objects.requireNonNullElse(nc.getClaveAccesoSri(), ""), fnt(false, false, 6.5f, PdfEstilosHelper.DARK));
                 fallback.setAlignment(Element.ALIGN_CENTER);
                 colDer.addElement(fallback);
             }
@@ -201,40 +206,38 @@ public class NotaCreditoPdfService {
             mod.addCell(celdaSinBorde("Tipo de comprobante:", true, 8, PdfEstilosHelper.DARK));
             mod.addCell(celdaSinBorde("FACTURA", false, 8, PdfEstilosHelper.DARK));
             mod.addCell(celdaSinBorde("Establecimiento:", true, 8, PdfEstilosHelper.DARK));
-            mod.addCell(celdaSinBorde(nc.getFacturaModificada() != null ? nc.getFacturaModificada().getEstablecimiento() : "-", false, 8, PdfEstilosHelper.DARK));
+            mod.addCell(celdaSinBorde(facturaModificada != null ? Objects.requireNonNullElse(facturaModificada.getEstablecimiento(), "-") : "-", false, 8, PdfEstilosHelper.DARK));
             mod.addCell(celdaSinBorde("Punto de emisión:", true, 8, PdfEstilosHelper.DARK));
-            mod.addCell(celdaSinBorde(nc.getFacturaModificada() != null ? nc.getFacturaModificada().getPuntoEmision() : "-", false, 8, PdfEstilosHelper.DARK));
+            mod.addCell(celdaSinBorde(facturaModificada != null ? Objects.requireNonNullElse(facturaModificada.getPuntoEmision(), "-") : "-", false, 8, PdfEstilosHelper.DARK));
             mod.addCell(celdaSinBorde("Secuencial:", true, 8, PdfEstilosHelper.DARK));
-            mod.addCell(celdaSinBorde(nc.getFacturaModificada() != null ? nc.getFacturaModificada().getSecuencial() : "-", false, 8, PdfEstilosHelper.DARK));
+            mod.addCell(celdaSinBorde(facturaModificada != null ? Objects.requireNonNullElse(facturaModificada.getSecuencial(), "-") : "-", false, 8, PdfEstilosHelper.DARK));
             mod.addCell(celdaSinBorde("Número de factura:", true, 8, PdfEstilosHelper.DARK));
-            mod.addCell(celdaSinBorde(nc.getFacturaModificada() != null ? nc.getFacturaModificada().getNumeroFacturaCompleto() : "-", false, 8, PdfEstilosHelper.DARK));
+            mod.addCell(celdaSinBorde(facturaModificada != null ? Objects.requireNonNullElse(facturaModificada.getNumeroFacturaCompleto(), "-") : "-", false, 8, PdfEstilosHelper.DARK));
             mod.addCell(celdaSinBorde("Fecha de emisión factura:", true, 8, PdfEstilosHelper.DARK));
-            mod.addCell(celdaSinBorde(nc.getFacturaModificada() != null && nc.getFacturaModificada().getFechaEmision() != null
-                            ? nc.getFacturaModificada().getFechaEmision().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            mod.addCell(celdaSinBorde(facturaModificada != null && facturaModificada.getFechaEmision() != null
+                            ? facturaModificada.getFechaEmision().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                             : "-", false, 8, PdfEstilosHelper.DARK));
             doc.add(mod);
             doc.add(espacio());
 
             // ---- Cliente ----
-            PdfPTable cliente = new PdfPTable(1);
-            cliente.setWidthPercentage(100);
-            cliente.setSpacingBefore(4);
+            PdfPTable clienteTable = new PdfPTable(1);
+            clienteTable.setWidthPercentage(100);
+            clienteTable.setSpacingBefore(4);
             PdfPCell cc = new PdfPCell();
             cc.setBorderWidth(0.5f);
             cc.setBorderColor(BORDE);
             cc.setPadding(5);
-            cc.addElement(new Paragraph("Nombre / Razón Social: " + (nc.getFacturaModificada() != null && nc.getFacturaModificada().getCliente() != null
-                    ? nc.getFacturaModificada().getCliente().getNombre() : "-"), fnt(false, false, 9, PdfEstilosHelper.DARK)));
+            cc.addElement(new Paragraph("Nombre / Razón Social: " + (cliente != null && cliente.getNombre() != null ? cliente.getNombre() : "-"), fnt(false, false, 9, PdfEstilosHelper.DARK)));
             PdfPTable fila2 = new PdfPTable(3);
             fila2.setWidthPercentage(100);
             fila2.setWidths(new float[]{2.2f, 1.4f, 1.4f});
-            fila2.addCell(celdaSinBorde("Identificación: " + (nc.getFacturaModificada() != null && nc.getFacturaModificada().getCliente() != null
-                    ? tipoIdentificacion(nc.getFacturaModificada().getCliente()) : "-"), false, 8, PdfEstilosHelper.DARK));
+            fila2.addCell(celdaSinBorde("Identificación: " + (cliente != null ? tipoIdentificacion(cliente) : "-"), false, 8, PdfEstilosHelper.DARK));
             fila2.addCell(celdaSinBorde("Fecha NC: " + (nc.getFechaEmision() != null ? nc.getFechaEmision().format(FMT) : "-"), false, 8, PdfEstilosHelper.DARK));
-            fila2.addCell(celdaSinBorde("Motivo: " + (nc.getMotivo() != null ? nc.getMotivo() : "-"), false, 8, PdfEstilosHelper.DARK));
+            fila2.addCell(celdaSinBorde("Motivo: " + Objects.requireNonNullElse(nc.getMotivo(), "-"), false, 8, PdfEstilosHelper.DARK));
             cc.addElement(fila2);
-            cliente.addCell(cc);
-            doc.add(cliente);
+            clienteTable.addCell(cc);
+            doc.add(clienteTable);
             doc.add(espacio());
 
             // ---- Tabla de ítems ----
@@ -290,13 +293,13 @@ public class NotaCreditoPdfService {
             infoAd.setWidthPercentage(100);
             infoAd.addCell(encabezado("Información Adicional", 2));
             infoAd.addCell(celdaSinBorde("Dirección:", true, 8, PdfEstilosHelper.DARK));
-            infoAd.addCell(celdaSinBorde(direccionEstablecimiento, false, 8, PdfEstilosHelper.DARK));
+            infoAd.addCell(celdaSinBorde(Objects.requireNonNullElse(direccionEstablecimiento, ""), false, 8, PdfEstilosHelper.DARK));
             infoAd.addCell(celdaSinBorde("Teléfono:", true, 8, PdfEstilosHelper.DARK));
-            infoAd.addCell(celdaSinBorde(telefono, false, 8, PdfEstilosHelper.DARK));
+            infoAd.addCell(celdaSinBorde(Objects.requireNonNullElse(telefono, ""), false, 8, PdfEstilosHelper.DARK));
             infoAd.addCell(celdaSinBorde("Email:", true, 8, PdfEstilosHelper.DARK));
-            infoAd.addCell(celdaSinBorde(correo, false, 8, PdfEstilosHelper.DARK));
+            infoAd.addCell(celdaSinBorde(Objects.requireNonNullElse(correo, ""), false, 8, PdfEstilosHelper.DARK));
             infoAd.addCell(celdaSinBorde("Motivo de la nota:", true, 8, PdfEstilosHelper.DARK));
-            infoAd.addCell(celdaSinBorde(nc.getMotivo(), false, 8, PdfEstilosHelper.DARK));
+            infoAd.addCell(celdaSinBorde(Objects.requireNonNullElse(nc.getMotivo(), ""), false, 8, PdfEstilosHelper.DARK));
             colIzqInf.addElement(infoAd);
             bottom.addCell(colIzqInf);
 
@@ -328,6 +331,7 @@ public class NotaCreditoPdfService {
             bottom.addCell(colDerInf);
 
             doc.add(bottom);
+
             doc.close();
             return baos.toByteArray();
         } catch (Exception e) {
