@@ -20,19 +20,22 @@ public class TesoreriaService {
     private final AsientoDetalleRepository asientoDetalleRepo;
     private final FacturaRepository facturaRepository;
     private final CompraFacturaRepository compraFacturaRepository;
+    private final PeriodoContableService periodoService;
 
     public TesoreriaService(MovimientoTesoreriaRepository movimientoRepo,
                             CuentaContableRepository cuentaRepo,
                             AsientoContableRepository asientoRepo,
                             AsientoDetalleRepository asientoDetalleRepo,
                             FacturaRepository facturaRepository,
-                            CompraFacturaRepository compraFacturaRepository) {
+                            CompraFacturaRepository compraFacturaRepository,
+                            PeriodoContableService periodoService) {
         this.movimientoRepo = movimientoRepo;
         this.cuentaRepo = cuentaRepo;
         this.asientoRepo = asientoRepo;
         this.asientoDetalleRepo = asientoDetalleRepo;
         this.facturaRepository = facturaRepository;
         this.compraFacturaRepository = compraFacturaRepository;
+        this.periodoService = periodoService;
     }
 
     private String usuarioActual() {
@@ -141,6 +144,7 @@ public class TesoreriaService {
         }
 
         asiento.setDetalles(detalles);
+        periodoService.validarFechaEnPeriodoAbierto(m.getFecha());
         asientoRepo.save(asiento);
     }
 
@@ -233,6 +237,7 @@ public class TesoreriaService {
             if (cCajaBanco != null) detalles.add(new AsientoDetalle(reverso, cCajaBanco, valor, null, "Reversión pago"));
         }
         reverso.setDetalles(detalles);
+        periodoService.validarFechaEnPeriodoAbierto(LocalDateTime.now());
         asientoRepo.save(reverso);
     }
 

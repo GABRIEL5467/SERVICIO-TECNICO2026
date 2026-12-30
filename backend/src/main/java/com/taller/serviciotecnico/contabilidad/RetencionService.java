@@ -20,19 +20,22 @@ public class RetencionService {
     private final AsientoDetalleRepository asientoDetalleRepo;
     private final FacturaRepository facturaRepository;
     private final CompraFacturaRepository compraFacturaRepository;
+    private final PeriodoContableService periodoService;
 
     public RetencionService(ComprobanteRetencionRepository retencionRepo,
                             CuentaContableRepository cuentaRepo,
                             AsientoContableRepository asientoRepo,
                             AsientoDetalleRepository asientoDetalleRepo,
                             FacturaRepository facturaRepository,
-                            CompraFacturaRepository compraFacturaRepository) {
+                            CompraFacturaRepository compraFacturaRepository,
+                            PeriodoContableService periodoService) {
         this.retencionRepo = retencionRepo;
         this.cuentaRepo = cuentaRepo;
         this.asientoRepo = asientoRepo;
         this.asientoDetalleRepo = asientoDetalleRepo;
         this.facturaRepository = facturaRepository;
         this.compraFacturaRepository = compraFacturaRepository;
+        this.periodoService = periodoService;
     }
 
     private String usuarioActual() {
@@ -162,6 +165,7 @@ public class RetencionService {
         }
 
         asiento.setDetalles(detalles);
+        periodoService.validarFechaEnPeriodoAbierto(cr.getFechaEmision());
         asientoRepo.save(asiento);
     }
 
