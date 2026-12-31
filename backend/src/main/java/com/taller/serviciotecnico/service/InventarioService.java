@@ -1,5 +1,8 @@
 package com.taller.serviciotecnico.service;
 
+import com.taller.serviciotecnico.contabilidad.ContabilidadService;
+import com.taller.serviciotecnico.contabilidad.RetencionService;
+import com.taller.serviciotecnico.contabilidad.TesoreriaService;
 import com.taller.serviciotecnico.dto.*;
 import com.taller.serviciotecnico.model.*;
 import com.taller.serviciotecnico.repository.*;
@@ -9,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -21,13 +25,19 @@ public class InventarioService {
     private final CompraFacturaRepository compraFacturaRepository;
     private final RepuestoService repuestoService;
     private final KardexService kardexService;
+    private final ContabilidadService contabilidadService;
+    private final RetencionService retencionService;
+    private final TesoreriaService tesoreriaService;
 
-    public InventarioService(RepuestoRepository repuestoRepository, ProductoSerieRepository productoSerieRepository, CompraFacturaRepository compraFacturaRepository, RepuestoService repuestoService, KardexService kardexService) {
+    public InventarioService(RepuestoRepository repuestoRepository, ProductoSerieRepository productoSerieRepository, CompraFacturaRepository compraFacturaRepository, RepuestoService repuestoService, KardexService kardexService, ContabilidadService contabilidadService, RetencionService retencionService, TesoreriaService tesoreriaService) {
         this.repuestoRepository = repuestoRepository;
         this.productoSerieRepository = productoSerieRepository;
         this.compraFacturaRepository = compraFacturaRepository;
         this.repuestoService = repuestoService;
         this.kardexService = kardexService;
+        this.contabilidadService = contabilidadService;
+        this.retencionService = retencionService;
+        this.tesoreriaService = tesoreriaService;
     }
 
     private static final BigDecimal BONIFICACION_COSTO = new BigDecimal("0.0100");
@@ -241,24 +251,101 @@ public class InventarioService {
             }
         }
 
-		CompraFactura factura = new CompraFactura();
+CompraFactura factura = new CompraFactura();
 		factura.setProveedor(request.proveedor());
 		factura.setNumeroFactura(request.numeroFactura());
-		factura.setRucProveedor("RUC-" + System.currentTimeMillis());
-		factura.setFechaRegistro(java.time.LocalDateTime.now());
+		factura.setRucProveedor(request.rucProveedor() != null && !request.rucProveedor().isBlank() ? request.rucProveedor() : "RUC-" + System.currentTimeMillis());
+		factura.setFechaEmision(request.fechaEmision() != null ? request.fechaEmision().atStartOfDay() : LocalDateTime.now());
+		factura.setCondicionPago(request.condicionPago() != null ? request.condicionPago() : "CREDITO");
+		factura.setMedioPago(request.medioPago());
+		BigDecimal totalFactura = request.totalFactura() != null ? request.totalFactura() : BigDecimal.ZERO;
 		BigDecimal total = BigDecimal.ZERO;
 		int itemsCount = 0;
 		for (ItemFacturaExtraido item : consolidados) {
 			if ("SERVICIO_FLETE".equals(item.tipoLinea())) continue;
 			itemsCount++;
-			BigDecimal precio = item.precioVentaConIva() != null ? item.precioVentaConIva() : BigDecimal.ZERO;
-			int qty = item.cantidad() != null ? item.cantidad() : 0;
-			total = total.add(precio.multiply(BigDecimal.valueOf(qty)));
+			BigDecimal precio = item.subtotalLineaNeto() != null ? item.subtotalLineaNeto() : BigDecimal.ZERO;
+			total = total.add(precio);
+		}
+		if (totalFactura.compareTo(BigDecimal.ZERO) > 0) {
+			total = totalFactura;
+		} else if (total.compareTo(BigDecimal.ZERO) == 0) {
+			total = totalFactura;
 		}
 		factura.setTotalFactura(total.setScale(4, java.math.RoundingMode.HALF_UP));
 		factura.setSaldoPendiente(factura.getTotalFactura());
 		factura.setCantidadItems(itemsCount);
-		compraFacturaRepository.save(factura);
+		compraFacturaRepository.saveAndFlush(factura);
+
+		contabilidadService.registrarAsientoCompra(factura, consolidados);
+
+		// Retención automática
+		boolean aplicarRetencion = Boolean.TRUE.equals(request.aplicarRetencion());
+		BigDecimal totalRetenido = BigDecimal.ZERO;
+		if (aplicarRetencion) {
+			BigDecimal subtotalBienes = BigDecimal.ZERO;
+			BigDecimal subtotalFlete = BigDecimal.ZERO;
+			for (ItemFacturaExtraido item : consolidados) {
+				BigDecimal sub = item.subtotalLineaNeto() != null ? item.subtotalLineaNeto() : BigDecimal.ZERO;
+				if ("SERVICIO_FLETE".equals(item.tipoLinea())) subtotalFlete = subtotalFlete.add(sub);
+				else subtotalBienes = subtotalBienes.add(sub);
+			}
+			BigDecimal rentaBienes = subtotalBienes.multiply(new BigDecimal("0.02")).setScale(2, RoundingMode.HALF_UP);
+			BigDecimal rentaFlete = subtotalFlete.multiply(new BigDecimal("0.01")).setScale(2, RoundingMode.HALF_UP);
+			BigDecimal ivaTotal = factura.getTotalFactura().subtract(subtotalBienes).subtract(subtotalFlete);
+			if (ivaTotal.compareTo(BigDecimal.ZERO) < 0) ivaTotal = BigDecimal.ZERO;
+			BigDecimal ivaRet = Boolean.TRUE.equals(request.proveedorContribuyenteEspecial()) ? BigDecimal.ZERO
+					: ivaTotal.multiply(new BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP);
+			totalRetenido = rentaBienes.add(rentaFlete).add(ivaRet);
+
+			// Registrar ComprobanteRetencion
+			Map<String, Object> retReq = new HashMap<>();
+			retReq.put("tipo", "EMITIDA_COMPRA");
+			retReq.put("terceroNombre", factura.getProveedor());
+			retReq.put("terceroRuc", factura.getRucProveedor());
+			retReq.put("documentoSustento", factura.getNumeroFactura());
+			retReq.put("compraFacturaId", factura.getId());
+			retReq.put("baseImponibleRenta", subtotalBienes.add(subtotalFlete));
+			retReq.put("porcentajeRenta", "2.00% / 1.00%");
+			retReq.put("valorRentaRetenida", rentaBienes.add(rentaFlete));
+			retReq.put("baseImponibleIva", ivaTotal);
+			retReq.put("porcentajeIva", Boolean.TRUE.equals(request.proveedorContribuyenteEspecial()) ? "0%" : "30%");
+			retReq.put("valorIvaRetenido", ivaRet);
+			retReq.put("totalRetenido", totalRetenido);
+			retencionService.registrarRetencion(retReq);
+
+			// Asiento 2 (Retención): carga CxP por totalRetenido, acredita retenciones por pagar
+			contabilidadService.registrarAsientoRetencionCompra(factura, totalRetenido, rentaBienes.add(rentaFlete), ivaRet);
+		}
+
+		// Pago de contado
+		String condicion = request.condicionPago() != null ? request.condicionPago() : "CREDITO";
+		if (condicion.equalsIgnoreCase("CONTADO")) {
+			BigDecimal neto = factura.getTotalFactura().subtract(totalRetenido);
+			if (neto.compareTo(BigDecimal.ZERO) > 0) {
+				// Tesorería
+				Map<String, Object> mov = new HashMap<>();
+				mov.put("tipo", "PAGO");
+				mov.put("tercero", factura.getProveedor());
+				mov.put("medio", request.medioPago() != null ? request.medioPago() : "TRANSFERENCIA");
+				mov.put("valor", neto);
+				mov.put("referencia", request.referenciaPago() != null && !request.referenciaPago().isBlank() ? request.referenciaPago() : factura.getNumeroFactura());
+				mov.put("documento", factura.getNumeroFactura());
+				mov.put("descripcion", "Pago compra contado " + factura.getNumeroFactura() + (request.bancoOrigen() != null && !request.bancoOrigen().isBlank() ? " - " + request.bancoOrigen() : ""));
+				tesoreriaService.registrarMovimiento(mov);
+				// Asiento 3 (Pago neto)
+				String medio = request.medioPago() != null ? request.medioPago() : "TRANSFERENCIA";
+				contabilidadService.registrarAsientoPagoCompra(factura, neto, medio, request.referenciaPago(), request.bancoOrigen());
+			}
+			// Saldo cero
+			factura.setSaldoPendiente(BigDecimal.ZERO);
+			compraFacturaRepository.save(factura);
+		} else if (aplicarRetencion) {
+			// Reducir saldo por retención
+			BigDecimal saldo = factura.getSaldoPendiente() != null ? factura.getSaldoPendiente() : factura.getTotalFactura();
+			factura.setSaldoPendiente(saldo.subtract(totalRetenido));
+			compraFacturaRepository.save(factura);
+		}
 
         return new IngresoFacturaResponse(productosNuevos, productosActualizados, seriesRegistradas, "OK");
     }
@@ -327,7 +414,12 @@ public class InventarioService {
             throw new IllegalArgumentException("No hay items para procesar");
         }
         IngresoFacturaRequest inner = new IngresoFacturaRequest(
-                request.proveedor(), null, request.numeroFactura(), null, null, null, request.itemsConfirmados());
+                                request.proveedor(), null, request.numeroFactura(), null, null, "CREDITO",
+                request.itemsConfirmados().stream()
+                        .map(i -> i.subtotalLineaNeto() != null ? i.subtotalLineaNeto() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .multiply(new BigDecimal("1.15")).setScale(4, RoundingMode.HALF_UP),
+                request.itemsConfirmados(), false, false, null, null, null);
         procesarIngresoFactura(inner);
     }
 

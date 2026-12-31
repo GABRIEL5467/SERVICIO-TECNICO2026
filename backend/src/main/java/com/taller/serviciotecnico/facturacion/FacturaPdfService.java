@@ -186,7 +186,7 @@ PdfPTable claveTable = new PdfPTable(1);
 			try {
 				Barcode128 barcode = new Barcode128();
 				barcode.setCodeType(Barcode128.CODE128);
-barcode.setCode(clave);
+				barcode.setCode(clave);
 				barcode.setBarHeight(26f);
 				barcode.setSize(7f);
 				barcode.setFont(FONT_NORMAL);
@@ -194,7 +194,13 @@ barcode.setCode(clave);
 				Image barcodeImg = barcode.createImageWithBarcode(writer.getDirectContent(), Color.BLACK, Color.BLACK);
 				barcodeImg.scaleToFit(250f, 40f);
 				barcodeImg.setAlignment(Element.ALIGN_CENTER);
-				colDer.addElement(barcodeImg);
+				PdfPCell barcodeCell = new PdfPCell();
+				barcodeCell.setBorder(0);
+				barcodeCell.setPadding(0);
+				barcodeCell.setPaddingTop(8f);
+				barcodeCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+				barcodeCell.addElement(barcodeImg);
+				colDer.addElement(barcodeCell);
 			} catch (Exception e) {
 				Paragraph fallback = new Paragraph(clave, fnt(false, false, 6.5f, PdfEstilosHelper.DARK));
 				fallback.setAlignment(Element.ALIGN_CENTER);

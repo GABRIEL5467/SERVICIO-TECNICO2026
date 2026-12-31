@@ -144,6 +144,7 @@ export const contabilidadAPI = {
   crearCuenta: (data) => api.post('/contabilidad/plan-cuentas', data),
   contabilizarFactura: (facturaId) => api.post(`/contabilidad/contabilizar-factura/${facturaId}`),
   listarAsientos: (buscar, origen, desde, hasta) => api.get('/contabilidad/asientos', { params: { buscar, origen, desde, hasta } }),
+  obtenerAsiento: (id) => api.get(`/contabilidad/asientos/${id}`),
   crearAsientoManual: (data) => api.post('/contabilidad/asientos-manuales', data),
   reporte: (tipo, desde, hasta) => api.get(`/contabilidad/reportes/${tipo}`, { params: { desde, hasta } }),
   reportePdf: (tipo, desde, hasta) => `${API_BASE_URL}/contabilidad/reportes/${tipo}/pdf?${new URLSearchParams({ desde: desde || '', hasta: hasta || '' }).toString()}`,
@@ -162,7 +163,8 @@ export const contabilidadAPI = {
   },
 
   tesoreriaAPI: {
-    listar: (buscar, tipo, estado, desde, hasta) => api.get('/tesoreria/movimientos', { params: { buscar, tipo, estado, desde, hasta } }),
+listar: (buscar, tipo, estado, desde, hasta, medio) => 
+              api.get('/tesoreria/movimientos', { params: { buscar, tipo, estado, desde, hasta, medio } }),
     registrar: (data) => api.post('/tesoreria/movimientos', data),
     anular: (id) => api.post(`/tesoreria/movimientos/${id}/anular`),
   },

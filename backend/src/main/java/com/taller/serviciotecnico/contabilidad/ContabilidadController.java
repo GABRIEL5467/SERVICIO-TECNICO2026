@@ -57,6 +57,13 @@ public class ContabilidadController {
         return ResponseEntity.ok(servicio.listarAsientos(buscar, origen, d, h));
     }
 
+    @GetMapping("/asientos/{id}")
+    public ResponseEntity<Map<String, Object>> obtenerAsiento(@PathVariable Long id) {
+        Map<String, Object> asiento = servicio.obtenerAsiento(id);
+        if (asiento == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(asiento);
+    }
+
     @PostMapping("/asientos-manuales")
     @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR')")
     public ResponseEntity<?> crearAsientoManual(@RequestBody Map<String, Object> request) {

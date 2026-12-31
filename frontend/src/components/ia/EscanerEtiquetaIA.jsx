@@ -105,7 +105,7 @@ export default function EscanerEtiquetaIA({ onResultado }) {
               type="file"
               accept="image/*"
               capture="environment"
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10 text-slate-800 dark:text-slate-100"
               onChange={handleArchivoCambio}
             />
             <Camera className="w-10 h-10 text-primary group-hover:text-blue-600 transition-colors" />

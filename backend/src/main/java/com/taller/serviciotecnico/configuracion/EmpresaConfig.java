@@ -43,6 +43,10 @@ public class EmpresaConfig {
     private BigDecimal tarifaIvaDefault = new BigDecimal("15.00");
     @Column(name = "sbu_vigente", precision = 10, scale = 2)
     private BigDecimal sbuVigente = new BigDecimal("482.00");
+    @Column(name = "es_agente_retencion")
+    private Boolean esAgenteRetencion = false;
+    @Column(name = "resolucion_agente_retencion")
+    private String resolucionAgenteRetencion;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -76,4 +80,8 @@ public class EmpresaConfig {
     public void setTarifaIvaDefault(BigDecimal tarifaIvaDefault) { this.tarifaIvaDefault = tarifaIvaDefault; }
     public BigDecimal getSbuVigente() { return sbuVigente; }
     public void setSbuVigente(BigDecimal sbuVigente) { this.sbuVigente = sbuVigente; }
+    public Boolean getEsAgenteRetencion() { return esAgenteRetencion; }
+    public void setEsAgenteRetencion(Boolean esAgenteRetencion) { this.esAgenteRetencion = esAgenteRetencion; }
+    public String getResolucionAgenteRetencion() { return resolucionAgenteRetencion; }
+    public void setResolucionAgenteRetencion(String resolucionAgenteRetencion) { this.resolucionAgenteRetencion = resolucionAgenteRetencion; }
 }

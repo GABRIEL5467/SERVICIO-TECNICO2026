@@ -1,9 +1,13 @@
 package com.taller.serviciotecnico.contabilidad;
 
+import com.taller.serviciotecnico.model.AbonoFactura;
 import com.taller.serviciotecnico.model.CompraFactura;
 import com.taller.serviciotecnico.model.Factura;
+import com.taller.serviciotecnico.gastos.GastoOperativo;
+import com.taller.serviciotecnico.repository.AbonoFacturaRepository;
 import com.taller.serviciotecnico.repository.CompraFacturaRepository;
 import com.taller.serviciotecnico.repository.FacturaRepository;
+import com.taller.serviciotecnico.gastos.GastoOperativoRepository;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +24,8 @@ public class TesoreriaService {
     private final AsientoDetalleRepository asientoDetalleRepo;
     private final FacturaRepository facturaRepository;
     private final CompraFacturaRepository compraFacturaRepository;
+    private final AbonoFacturaRepository abonoFacturaRepository;
+    private final GastoOperativoRepository gastoOperativoRepository;
     private final PeriodoContableService periodoService;
 
     public TesoreriaService(MovimientoTesoreriaRepository movimientoRepo,
@@ -28,6 +34,8 @@ public class TesoreriaService {
                             AsientoDetalleRepository asientoDetalleRepo,
                             FacturaRepository facturaRepository,
                             CompraFacturaRepository compraFacturaRepository,
+                            AbonoFacturaRepository abonoFacturaRepository,
+                            GastoOperativoRepository gastoOperativoRepository,
                             PeriodoContableService periodoService) {
         this.movimientoRepo = movimientoRepo;
         this.cuentaRepo = cuentaRepo;
@@ -35,6 +43,8 @@ public class TesoreriaService {
         this.asientoDetalleRepo = asientoDetalleRepo;
         this.facturaRepository = facturaRepository;
         this.compraFacturaRepository = compraFacturaRepository;
+        this.abonoFacturaRepository = abonoFacturaRepository;
+        this.gastoOperativoRepository = gastoOperativoRepository;
         this.periodoService = periodoService;
     }
 
@@ -98,15 +108,18 @@ public class TesoreriaService {
             facturaRepository.save(f);
             m.setFacturaVenta(f);
         } else {
-            CompraFactura cf = compraFacturaRepository.findByNumeroFactura(documento)
-                    .orElseThrow(() -> new IllegalArgumentException("Compra no encontrada: " + documento));
-            BigDecimal saldo = cf.getSaldoPendiente() != null ? cf.getSaldoPendiente() : cf.getTotalFactura();
-            if (saldo.compareTo(valor) < 0) {
-                throw new IllegalArgumentException("El pago supera el saldo pendiente de la compra.");
+            if (documento != null && !documento.isBlank()) {
+                CompraFactura cf = compraFacturaRepository.findByNumeroFactura(documento).orElse(null);
+                if (cf != null) {
+                    BigDecimal saldo = cf.getSaldoPendiente() != null ? cf.getSaldoPendiente() : cf.getTotalFactura();
+                    if (saldo.compareTo(valor) < 0) {
+                        throw new IllegalArgumentException("El pago supera el saldo pendiente de la compra.");
+                    }
+                    cf.setSaldoPendiente(saldo.subtract(valor));
+                    compraFacturaRepository.save(cf);
+                    m.setCompraFactura(cf);
+                }
             }
-            cf.setSaldoPendiente(saldo.subtract(valor));
-            compraFacturaRepository.save(cf);
-            m.setCompraFactura(cf);
         }
 
         m = movimientoRepo.save(m);
@@ -116,6 +129,7 @@ public class TesoreriaService {
 
     @Transactional
     public void contabilizarMovimiento(MovimientoTesoreria m) {
+        if (m.getCompraFactura() != null) return;
         if (asientoRepo.existsByOrigenTipoAndOrigenId("TESORERIA", m.getId())) return;
 
         AsientoContable asiento = new AsientoContable(
@@ -150,43 +164,251 @@ public class TesoreriaService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listarMovimientos(String buscar, String tipo, String estado,
-                                                       LocalDateTime desde, LocalDateTime hasta) {
-        List<MovimientoTesoreria> lista = movimientoRepo.findAll();
+                                                       LocalDateTime desde, LocalDateTime hasta,
+                                                       String medio) {
         List<Map<String, Object>> resultado = new ArrayList<>();
-        for (MovimientoTesoreria m : lista) {
-            if (tipo != null && !tipo.isBlank() && !tipo.equals(m.getTipo())) continue;
-            if (estado != null && !estado.isBlank() && !estado.equals(m.getEstado())) continue;
-            if (desde != null && (m.getFecha() == null || m.getFecha().isBefore(desde))) continue;
-            if (hasta != null && (m.getFecha() == null || m.getFecha().isAfter(hasta))) continue;
-            if (buscar != null && !buscar.isBlank()) {
-                String b = buscar.toLowerCase();
-                boolean match = (m.getNumeroMovimiento() != null && m.getNumeroMovimiento().toLowerCase().contains(b))
-                    || (m.getTercero() != null && m.getTercero().toLowerCase().contains(b))
-                    || (m.getDocumento() != null && m.getDocumento().toLowerCase().contains(b))
-                    || (m.getReferencia() != null && m.getReferencia().toLowerCase().contains(b));
-                if (!match) continue;
-            }
-            Map<String, Object> mm = new LinkedHashMap<>();
-            mm.put("id", m.getId());
-            mm.put("numeroMovimiento", m.getNumeroMovimiento());
-            mm.put("fecha", m.getFecha() != null ? m.getFecha().toString() : null);
-            mm.put("tipo", m.getTipo());
-            mm.put("medio", m.getMedio());
-            mm.put("tercero", m.getTercero());
-            mm.put("terceroRuc", m.getTerceroRuc());
-            mm.put("documento", m.getDocumento());
-            mm.put("referencia", m.getReferencia());
-            mm.put("valor", m.getValor());
-            mm.put("estado", m.getEstado());
-            mm.put("usuarioRegistro", m.getUsuarioRegistro());
-            resultado.add(mm);
+
+        for (MovimientoTesoreria m : movimientoRepo.findAll()) {
+            if (esCobroDuplicadoFacturaContado(m)) continue;
+            resultado.add(movimientoManual(m));
         }
-        resultado.sort((x, y) -> {
-            String fx = (String) x.get("fecha");
-            String fy = (String) y.get("fecha");
-            return fy.compareTo(fx);
+
+        for (Factura f : facturaRepository.findAll()) {
+            if (f.getTotalFactura() == null || f.getTotalFactura().compareTo(BigDecimal.ZERO) <= 0) continue;
+            if (f.getCondicionPago() != null && !"CONTADO".equalsIgnoreCase(f.getCondicionPago())) continue;
+            if (f.getEstadoFactura() != null && f.getEstadoFactura().toUpperCase(Locale.ROOT).contains("ANUL")) continue;
+            resultado.add(movimientoFacturaContado(f));
+        }
+
+        for (AbonoFactura a : abonoFacturaRepository.findAll()) {
+            Factura f = a.getFactura();
+            if (f != null && f.getEstadoFactura() != null && f.getEstadoFactura().toUpperCase(Locale.ROOT).contains("ANUL")) continue;
+            resultado.add(movimientoAbono(a));
+        }
+
+        for (GastoOperativo g : gastoOperativoRepository.findAll()) {
+            if (g.getMonto() == null || g.getMonto().compareTo(BigDecimal.ZERO) <= 0) continue;
+            resultado.add(movimientoGasto(g));
+        }
+
+        String busqueda = buscar == null ? "" : buscar.trim().toLowerCase(Locale.ROOT);
+        String tipoFiltro = tipo == null ? "" : tipo.trim().toUpperCase(Locale.ROOT);
+        String estadoFiltro = estado == null ? "" : estado.trim().toUpperCase(Locale.ROOT);
+        String medioFiltro = medio == null ? "" : normalizarMedio(medio);
+
+        List<Map<String, Object>> filtrados = new ArrayList<>();
+        for (Map<String, Object> mm : resultado) {
+            if (!tipoFiltro.isEmpty() && !tipoFiltro.equals(mm.get("tipo"))) continue;
+            if (!estadoFiltro.isEmpty() && !estadoFiltro.equals(mm.get("estado"))) continue;
+            if (!medioFiltro.isEmpty() && !medioFiltro.equals(mm.get("medio"))) continue;
+
+            LocalDateTime fecha = mm.get("fecha") == null
+                    ? null
+                    : LocalDateTime.parse((String) mm.get("fecha"));
+            if (desde != null && (fecha == null || fecha.isBefore(desde))) continue;
+            if (hasta != null && (fecha == null || fecha.isAfter(hasta))) continue;
+
+            if (!busqueda.isEmpty()) {
+                String texto = String.join(" ",
+                        String.valueOf(mm.get("numeroMovimiento")),
+                        String.valueOf(mm.get("tercero")),
+                        String.valueOf(mm.get("documento")),
+                        String.valueOf(mm.get("referencia")),
+                        String.valueOf(mm.get("medio")),
+                        String.valueOf(mm.get("origen")));
+                if (!texto.toLowerCase(Locale.ROOT).contains(busqueda)) continue;
+            }
+
+            filtrados.add(mm);
+        }
+
+        filtrados.sort((x, y) -> {
+            String fx = String.valueOf(x.get("fecha"));
+            String fy = String.valueOf(y.get("fecha"));
+            int comparacion = fy.compareTo(fx);
+            if (comparacion != 0) return comparacion;
+            return Long.compare((Long) y.get("id"), (Long) x.get("id"));
         });
-        return resultado;
+
+        return filtrados;
+    }
+
+    private boolean esCobroDuplicadoFacturaContado(MovimientoTesoreria m) {
+        return "COBRO".equalsIgnoreCase(m.getTipo())
+                && m.getFacturaVenta() != null
+                && m.getFacturaVenta().getCondicionPago() != null
+                && "CONTADO".equalsIgnoreCase(m.getFacturaVenta().getCondicionPago());
+    }
+
+    private Map<String, Object> movimientoManual(MovimientoTesoreria m) {
+        String tercero = m.getTercero();
+        String documento = m.getDocumento();
+        String origen = "TESORERIA";
+
+        if ("PAGO".equalsIgnoreCase(m.getTipo()) && m.getCompraFactura() != null) {
+            origen = "COMPRA_PAGO";
+            if (tercero == null || tercero.isBlank()) tercero = m.getCompraFactura().getProveedor();
+            if (documento == null || documento.isBlank()) documento = m.getCompraFactura().getNumeroFactura();
+        }
+
+        return baseMovimiento(
+                m.getId(),
+                m.getNumeroMovimiento(),
+                m.getFecha(),
+                m.getTipo(),
+                m.getMedio(),
+                tercero,
+                m.getTerceroRuc(),
+                documento,
+                m.getReferencia(),
+                m.getValor(),
+                m.getEstado(),
+                m.getUsuarioRegistro(),
+                origen,
+                m.getId()
+        );
+    }
+
+    private Map<String, Object> movimientoFacturaContado(Factura f) {
+        String tercero = f.getCliente() != null ? f.getCliente().getNombre() : null;
+        String identificacion = f.getCliente() != null ? f.getCliente().getNumeroIdentificacion() : null;
+
+        return baseMovimiento(
+                f.getId(),
+                "FAC-" + f.getId(),
+                f.getFechaEmision(),
+                "COBRO",
+                medioFactura(f),
+                tercero,
+                identificacion,
+                f.getNumeroFacturaCompleto(),
+                "Factura al contado",
+                f.getTotalFactura(),
+                "ACTIVO",
+                f.getUsuarioEmisor(),
+                "FACTURA_CONTADO",
+                f.getId()
+        );
+    }
+
+    private Map<String, Object> movimientoAbono(AbonoFactura a) {
+        Factura f = a.getFactura();
+        String tercero = f != null && f.getCliente() != null ? f.getCliente().getNombre() : null;
+        String identificacion = f != null && f.getCliente() != null ? f.getCliente().getNumeroIdentificacion() : null;
+        String documento = f != null ? f.getNumeroFacturaCompleto() : a.getNumeroComprobante();
+        String referencia = a.getNumeroComprobante();
+        if (referencia == null || referencia.isBlank()) referencia = "Abono de factura";
+        if (a.getObservacion() != null && !a.getObservacion().isBlank()) {
+            referencia = referencia + " - " + a.getObservacion();
+        }
+
+        return baseMovimiento(
+                a.getId(),
+                "ABN-" + a.getId(),
+                a.getFechaAbono(),
+                "COBRO",
+                medioAbono(a),
+                tercero,
+                identificacion,
+                documento,
+                referencia,
+                a.getMontoAbono(),
+                "ACTIVO",
+                a.getUsuarioRegistro(),
+                "ABONO",
+                a.getId()
+        );
+    }
+
+    private Map<String, Object> movimientoGasto(GastoOperativo g) {
+        String tercero = g.getDescripcion();
+        if (tercero == null || tercero.isBlank()) tercero = g.getCategoria();
+
+        return baseMovimiento(
+                g.getId(),
+                "GAS-" + g.getId(),
+                g.getFecha(),
+                "PAGO",
+                g.getMetodoPago(),
+                tercero,
+                null,
+                g.getNumeroComprobante(),
+                g.getCategoria(),
+                g.getMonto(),
+                "ACTIVO",
+                g.getUsuarioRegistro(),
+                "GASTO",
+                g.getId()
+        );
+    }
+
+    private Map<String, Object> baseMovimiento(
+            Long id,
+            String numeroMovimiento,
+            LocalDateTime fecha,
+            String tipo,
+            String medio,
+            String tercero,
+            String terceroRuc,
+            String documento,
+            String referencia,
+            BigDecimal valor,
+            String estado,
+            String usuarioRegistro,
+            String origen,
+            Long origenId) {
+        Map<String, Object> mm = new LinkedHashMap<>();
+        mm.put("id", id);
+        mm.put("numeroMovimiento", numeroMovimiento);
+        mm.put("fecha", fecha != null ? fecha.toString() : null);
+        mm.put("tipo", tipo);
+        mm.put("medio", normalizarMedio(medio));
+        mm.put("tercero", tercero);
+        mm.put("terceroRuc", terceroRuc);
+        mm.put("documento", documento);
+        mm.put("referencia", referencia);
+        mm.put("valor", valor != null ? valor : BigDecimal.ZERO);
+        mm.put("estado", estado != null ? estado : "ACTIVO");
+        mm.put("usuarioRegistro", usuarioRegistro);
+        mm.put("origen", origen);
+        mm.put("origenId", origenId);
+        return mm;
+    }
+
+    private String medioFactura(Factura f) {
+        if (tieneValor(f.getNumeroComprobanteTransferencia()) || tieneValor(f.getBancoOrigenTransferencia())) {
+            return "Transferencia";
+        }
+        return medioFormaPago(f.getFormaPagoSri());
+    }
+
+    private String medioAbono(AbonoFactura a) {
+        if (tieneValor(a.getBanco())) return "Transferencia";
+        return medioFormaPago(a.getFormaPagoSri());
+    }
+
+    private String medioFormaPago(String formaPagoSri) {
+        if (formaPagoSri == null || formaPagoSri.isBlank()) return "Efectivo";
+        String fp = formaPagoSri.trim();
+        if ("01".equals(fp)) return "Efectivo";
+        if ("02".equals(fp) || "16".equals(fp) || "19".equals(fp)) return "Tarjeta";
+        if ("06".equals(fp) || "20".equals(fp)) return "Transferencia";
+        return normalizarMedio(fp);
+    }
+
+    private boolean tieneValor(String valor) {
+        return valor != null && !valor.isBlank();
+    }
+
+    private String normalizarMedio(String medio) {
+        if (medio == null || medio.isBlank()) return "Efectivo";
+        String m = medio.trim().toLowerCase(Locale.ROOT);
+        if (m.contains("efectivo") || m.contains("cash")) return "Efectivo";
+        if (m.contains("tarjeta") || m.contains("credito") || m.contains("debito")) return "Tarjeta";
+        if (m.contains("transferencia") || m.contains("banco") || m.contains("cheque") || m.contains("otro")) {
+            return "Transferencia";
+        }
+        return medio.trim();
     }
 
     @Transactional

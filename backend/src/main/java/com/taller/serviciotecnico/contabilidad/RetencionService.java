@@ -8,6 +8,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -21,6 +22,7 @@ public class RetencionService {
     private final FacturaRepository facturaRepository;
     private final CompraFacturaRepository compraFacturaRepository;
     private final PeriodoContableService periodoService;
+    private final JdbcTemplate jdbcTemplate;
 
     public RetencionService(ComprobanteRetencionRepository retencionRepo,
                             CuentaContableRepository cuentaRepo,
@@ -28,7 +30,8 @@ public class RetencionService {
                             AsientoDetalleRepository asientoDetalleRepo,
                             FacturaRepository facturaRepository,
                             CompraFacturaRepository compraFacturaRepository,
-                            PeriodoContableService periodoService) {
+                            PeriodoContableService periodoService,
+                            JdbcTemplate jdbcTemplate) {
         this.retencionRepo = retencionRepo;
         this.cuentaRepo = cuentaRepo;
         this.asientoRepo = asientoRepo;
@@ -36,6 +39,17 @@ public class RetencionService {
         this.facturaRepository = facturaRepository;
         this.compraFacturaRepository = compraFacturaRepository;
         this.periodoService = periodoService;
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @jakarta.annotation.PostConstruct
+    public void asegurarColumnasRetencion() {
+        try {
+            jdbcTemplate.execute("ALTER TABLE comprobante_retencion MODIFY COLUMN porcentaje_renta VARCHAR(60)");
+        } catch (Exception ignored) {}
+        try {
+            jdbcTemplate.execute("ALTER TABLE comprobante_retencion MODIFY COLUMN porcentaje_iva VARCHAR(60)");
+        } catch (Exception ignored) {}
     }
 
     private String usuarioActual() {
@@ -91,8 +105,17 @@ public class RetencionService {
 
         // Rebaja saldo del documento de sustento
         if ("EMITIDA_COMPRA".equals(tipo)) {
-            CompraFactura cf = compraFacturaRepository.findByNumeroFactura(documentoSustento)
-                    .orElseThrow(() -> new IllegalArgumentException("Compra no encontrada: " + documentoSustento));
+            CompraFactura cf = null;
+            if (documentoSustento != null && !documentoSustento.isBlank()) {
+                cf = compraFacturaRepository.findByNumeroFactura(documentoSustento).orElse(null);
+            }
+            if (cf == null && request.get("compraFacturaId") != null) {
+                Long cid = Long.valueOf(request.get("compraFacturaId").toString());
+                cf = compraFacturaRepository.findById(cid).orElse(null);
+            }
+            if (cf == null) {
+                throw new IllegalArgumentException("Compra no encontrada: " + documentoSustento);
+            }
             BigDecimal saldo = cf.getSaldoPendiente() != null ? cf.getSaldoPendiente() : cf.getTotalFactura();
             if (saldo.compareTo(total) < 0) {
                 throw new IllegalArgumentException("El total retenido supera el saldo pendiente de la compra.");
@@ -124,6 +147,7 @@ public class RetencionService {
 
     @Transactional
     public void contabilizarRetencion(ComprobanteRetencion cr) {
+        if ("EMITIDA_COMPRA".equals(cr.getTipo())) return;
         if (asientoRepo.existsByOrigenTipoAndOrigenId("RETENCION", cr.getId())) return;
 
         AsientoContable asiento = new AsientoContable(

@@ -12,6 +12,12 @@ public record IngresoFacturaRequest(
 	String numeroFactura,
 	String numeroAutorizacion,
 	LocalDate fechaEmision,
+	String condicionPago,
 	BigDecimal totalFactura,
-	List<ItemFacturaExtraido> items
+	List<ItemFacturaExtraido> items,
+	Boolean aplicarRetencion,
+	Boolean proveedorContribuyenteEspecial,
+	String medioPago,
+	String referenciaPago,
+	String bancoOrigen
 ) {}

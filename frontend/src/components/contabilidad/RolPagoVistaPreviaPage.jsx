@@ -113,7 +113,7 @@ export default function RolPagoVistaPreviaPage() {
         </div>
 
         <div className="flex justify-end mb-4">
-          <div className="w-1/2 bg-slate-900 text-white print:!bg-slate-900 print:!text-white rounded-xl px-5 py-3 flex justify-between items-center font-bold">
+          <div className="w-1/2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white print:!bg-white dark:bg-slate-900 print:!text-slate-900 dark:text-white rounded-xl px-5 py-3 flex justify-between items-center font-bold">
             <span>NETO A PAGAR</span><span>$ {fmt(rol.liquidoAPagar)}</span>
           </div>
         </div>
@@ -133,7 +133,7 @@ export default function RolPagoVistaPreviaPage() {
           <div className="text-center"><div className="border-t border-slate-400 pt-1 text-xs text-slate-500">Firma del empleador</div></div>
           <div className="text-center"><div className="border-t border-slate-400 pt-1 text-xs text-slate-500">Recibí conforme — {rol.empleadoNombre}</div></div>
         </div>
-        <div className="text-[10px] text-slate-400 text-center mt-4">Documento de control interno. Los valores son referenciales...</div>
+        <div className="text-[10px] text-slate-600 dark:text-slate-400 text-center mt-4">Documento de control interno. Los valores son referenciales...</div>
       </div>
     </div>
   );

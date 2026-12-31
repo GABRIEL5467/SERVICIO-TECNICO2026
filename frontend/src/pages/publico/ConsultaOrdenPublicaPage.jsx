@@ -90,7 +90,7 @@ export default function ConsultaOrdenPublicaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white font-sans">
       <header className="bg-gradient-to-r from-emerald-700 to-emerald-900 px-4 py-4 flex items-center justify-between shadow-lg">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-lg font-bold">C</div>
@@ -104,22 +104,22 @@ export default function ConsultaOrdenPublicaPage() {
 
       <main className="max-w-xl mx-auto px-4 py-6">
         {!datos && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xl">
             <h1 className="text-lg font-bold mb-1">Consulta del estado de tu equipo</h1>
-            <p className="text-xs text-slate-400 mb-4">Ingresa el número de orden y tu cédula o RUC para ver el avance en tiempo real.</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">Ingresa el número de orden y tu cédula o RUC para ver el avance en tiempo real.</p>
             <form onSubmit={(e) => { e.preventDefault(); consultar(orden, identificacion); }} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1 uppercase tracking-wider">N° de Orden</label>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1 uppercase tracking-wider">N° de Orden</label>
                 <input
                   value={orden} onChange={(e) => setOrden(e.target.value)} placeholder="ORD-0001"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-base placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-base placeholder-slate-600 focus:outline-none focus:border-emerald-500"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1 uppercase tracking-wider">Cédula o RUC</label>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1 uppercase tracking-wider">Cédula o RUC</label>
                 <input
                   value={identificacion} onChange={(e) => setIdentificacion(e.target.value)} placeholder="Cédula o RUC"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-base placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-base placeholder-slate-600 focus:outline-none focus:border-emerald-500"
                 />
               </div>
               <button disabled={cargando} className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold disabled:opacity-50">
@@ -133,11 +133,11 @@ export default function ConsultaOrdenPublicaPage() {
         {datos && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <button onClick={() => { setDatos(null); setError(''); }} className="text-xs text-slate-400 underline">← Nueva consulta</button>
-              <span className="text-xs text-slate-400">{datos.numeroOrden}</span>
+              <button onClick={() => { setDatos(null); setError(''); }} className="text-xs text-slate-600 dark:text-slate-400 underline">← Nueva consulta</button>
+              <span className="text-xs text-slate-600 dark:text-slate-400">{datos.numeroOrden}</span>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xl">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-bold">Seguimiento del equipo</h2>
                 <span className={`text-xs font-bold px-2 py-1 rounded-full ${datos.estadoActual === 'TERMINADO' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-blue-500/20 text-blue-300'}`}>
@@ -145,15 +145,15 @@ export default function ConsultaOrdenPublicaPage() {
                 </span>
               </div>
 
-              <ol className="relative border-l border-slate-700 ml-3 space-y-4">
+              <ol className="relative border-l border-slate-200 dark:border-slate-700 ml-3 space-y-4">
                 {STEPS.map((s, i) => {
                   const activo = i <= indice;
                   return (
                     <li key={s.key} className="ml-4">
-                      <span className={`absolute -left-[9px] w-4 h-4 rounded-full border-2 ${activo ? 'bg-emerald-500 border-emerald-400' : 'bg-slate-800 border-slate-600'}`} />
+                      <span className={`absolute -left-[9px] w-4 h-4 rounded-full border-2 ${activo ? 'bg-emerald-500 border-emerald-400' : 'bg-slate-100 dark:bg-slate-800 border-slate-600'}`} />
                       <div className={`text-sm ${activo ? 'text-white font-semibold' : 'text-slate-500'}`}>
                         <span className="mr-1">{s.icon}</span> {s.label}
-                        {i === indice && <span className="ml-2 text-[10px] uppercase tracking-wider text-emerald-400">actual</span>}
+                        {i === indice && <span className="ml-2 text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">actual</span>}
                       </div>
                     </li>
                   );
@@ -167,21 +167,21 @@ export default function ConsultaOrdenPublicaPage() {
               )}
 
               <div className="mt-4 grid grid-cols-1 gap-2 text-sm">
-                <div className="flex justify-between"><span className="text-slate-400">Equipo</span><span>{datos.equipoResumen}</span></div>
-                <div className="flex justify-between"><span className="text-slate-400">Cliente</span><span className="text-right">{datos.clienteNombreEnmascarado}</span></div>
-                <div className="flex justify-between"><span className="text-slate-400">Ingreso</span><span>{datos.fechaIngreso ? new Date(datos.fechaIngreso).toLocaleString() : '-'}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-slate-400 shrink-0">Falla reportada</span><span className="text-right">{datos.fallaReportada || '-'}</span></div>
+                <div className="flex justify-between"><span className="text-slate-600 dark:text-slate-400">Equipo</span><span>{datos.equipoResumen}</span></div>
+                <div className="flex justify-between"><span className="text-slate-600 dark:text-slate-400">Cliente</span><span className="text-right">{datos.clienteNombreEnmascarado}</span></div>
+                <div className="flex justify-between"><span className="text-slate-600 dark:text-slate-400">Ingreso</span><span>{datos.fechaIngreso ? new Date(datos.fechaIngreso).toLocaleString() : '-'}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-slate-600 dark:text-slate-400 shrink-0">Falla reportada</span><span className="text-right">{datos.fallaReportada || '-'}</span></div>
                 {datos.diagnosticoTecnicoPublico && (
-                  <div className="mt-1 rounded-lg bg-slate-950/60 p-3">
-                    <div className="text-xs font-bold text-slate-400 mb-1 uppercase tracking-wider">Diagnóstico técnico</div>
-                    <div className="text-slate-200">{datos.diagnosticoTecnicoPublico}</div>
+                  <div className="mt-1 rounded-lg bg-slate-50 dark:bg-slate-950/60 p-3">
+                    <div className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-1 uppercase tracking-wider">Diagnóstico técnico</div>
+                    <div className="text-slate-900 dark:text-white">{datos.diagnosticoTecnicoPublico}</div>
                   </div>
                 )}
               </div>
             </div>
 
             {datos.proformaAsociada && (
-              <div className="bg-slate-900 border border-emerald-800/60 rounded-2xl p-5 shadow-xl">
+              <div className="bg-white dark:bg-slate-900 border border-emerald-800/60 rounded-2xl p-5 shadow-xl">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-bold">Presupuesto {datos.proformaAsociada.numeroProforma}</h3>
                   <span className={`text-xs font-bold px-2 py-1 rounded-full ${datos.proformaAsociada.estadoProforma === 'APROBADA' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
@@ -190,7 +190,7 @@ export default function ConsultaOrdenPublicaPage() {
                 </div>
                 <table className="w-full text-sm mb-3">
                   <thead>
-                    <tr className="text-slate-400 text-xs uppercase">
+                    <tr className="text-slate-600 dark:text-slate-400 text-xs uppercase">
                       <th className="text-left">Descripción</th>
                       <th className="text-right">Cant.</th>
                       <th className="text-right">Precio c/IVA</th>
@@ -199,8 +199,8 @@ export default function ConsultaOrdenPublicaPage() {
                   </thead>
                   <tbody>
                     {datos.proformaAsociada.items.map((it, i) => (
-                      <tr key={i} className="border-t border-slate-800">
-                        <td className="py-2">{it.descripcion}</td>
+                      <tr key={i} className="border-t border-slate-200 dark:border-slate-800">
+                        <td className="py-2 text-slate-800 dark:text-slate-100">{it.descripcion}</td>
                         <td className="text-right">{it.cantidad}</td>
                         <td className="text-right">${Number(it.precioUnitarioConIva || 0).toFixed(2)}</td>
                         <td className="text-right">${Number(it.subtotalConIva || 0).toFixed(2)}</td>
@@ -208,7 +208,7 @@ export default function ConsultaOrdenPublicaPage() {
                     ))}
                   </tbody>
                 </table>
-                <div className="flex justify-between font-bold text-emerald-300">
+                <div className="flex justify-between font-bold text-emerald-700 dark:text-emerald-400">
                   <span>Total a pagar (IVA 15% incluido)</span>
                   <span>${Number(datos.proformaAsociada.totalConIva15 || 0).toFixed(2)}</span>
                 </div>
@@ -229,9 +229,9 @@ export default function ConsultaOrdenPublicaPage() {
 
         {confirmando && datos?.proformaAsociada && (
           <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-sm p-5">
               <h3 className="font-bold mb-2">¿Aprobar presupuesto?</h3>
-              <p className="text-sm text-slate-300 mb-4">Al aprobar, se iniciará la reparación y se descontarán los repuestos del inventario.</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">Al aprobar, se iniciará la reparación y se descontarán los repuestos del inventario.</p>
               <div className="flex gap-2">
                 <button onClick={() => setConfirmando(false)} className="flex-1 py-2 rounded-lg bg-slate-700 hover:bg-slate-600">Cancelar</button>
                 <button onClick={aprobar} disabled={cargando} className="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold disabled:opacity-50">

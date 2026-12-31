@@ -1,5 +1,7 @@
 package com.taller.serviciotecnico.contabilidad;
 
+import com.taller.serviciotecnico.dto.ItemFacturaExtraido;
+import com.taller.serviciotecnico.model.CompraFactura;
 import com.taller.serviciotecnico.model.Factura;
 import com.taller.serviciotecnico.nomina.RolPago;
 import com.taller.serviciotecnico.repository.FacturaRepository;
@@ -309,6 +311,33 @@ public class ContabilidadService {
         return resultado;
     }
 
+    public Map<String, Object> obtenerAsiento(Long id) {
+        AsientoContable a = asientoRepo.findById(id).orElse(null);
+        if (a == null) return null;
+        List<Map<String, Object>> dets = new ArrayList<>();
+        for (AsientoDetalle dd : a.getDetalles()) {
+            Map<String, Object> dm = new LinkedHashMap<>();
+            dm.put("cuentaCodigo", dd.getCuenta() != null ? dd.getCuenta().getCodigo() : null);
+            dm.put("cuentaNombre", dd.getCuenta() != null ? dd.getCuenta().getNombre() : null);
+            dm.put("debe", dd.getDebe());
+            dm.put("haber", dd.getHaber());
+            dm.put("detalle", dd.getDetalle());
+            dets.add(dm);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", a.getId());
+        m.put("numeroAsiento", a.getNumeroAsiento());
+        m.put("fecha", a.getFecha() != null ? a.getFecha().toString() : null);
+        m.put("glosa", a.getGlosa());
+        m.put("origenTipo", a.getOrigenTipo());
+        m.put("origenId", a.getOrigenId());
+        m.put("totalDebe", a.getTotalDebe());
+        m.put("totalHaber", a.getTotalHaber());
+        m.put("estado", "ACTIVO");
+        m.put("detalles", dets);
+        return m;
+    }
+
     // ---------- Asiento manual (partida doble estricta) ----------
 
     @Transactional
@@ -541,7 +570,147 @@ public class ContabilidadService {
         return asiento.getId();
     }
 
-    private BigDecimal nz(BigDecimal v) {
+    @Transactional
+	public Long registrarAsientoCompra(CompraFactura compra, List<ItemFacturaExtraido> items) {
+		if (compra == null) return null;
+		if (asientoRepo.existsByOrigenTipoAndOrigenId("COMPRA", compra.getId())) {
+			return asientoRepo.findByOrigenTipoOrderByFechaDesc("COMPRA").stream()
+					.filter(a -> a.getOrigenId() != null && a.getOrigenId().equals(compra.getId()))
+					.findFirst().map(AsientoContable::getId).orElse(null);
+		}
+		periodoService.validarFechaEnPeriodoAbierto(compra.getFechaEmision() != null ? compra.getFechaEmision() : LocalDateTime.now());
+
+		BigDecimal subtotalInventario = BigDecimal.ZERO;
+		BigDecimal subtotalFlete = BigDecimal.ZERO;
+		if (items != null) {
+			for (ItemFacturaExtraido item : items) {
+				BigDecimal sub = item.subtotalLineaNeto() != null ? item.subtotalLineaNeto() : BigDecimal.ZERO;
+				if ("SERVICIO_FLETE".equals(item.tipoLinea())) {
+					subtotalFlete = subtotalFlete.add(sub);
+				} else {
+					subtotalInventario = subtotalInventario.add(sub);
+				}
+			}
+		}
+		BigDecimal total = compra.getTotalFactura() != null ? compra.getTotalFactura() : BigDecimal.ZERO;
+		BigDecimal iva = total.subtract(subtotalInventario).subtract(subtotalFlete);
+		if (iva.compareTo(BigDecimal.ZERO) < 0) iva = BigDecimal.ZERO;
+
+		String numero = "COMP-" + compra.getId();
+		LocalDateTime fecha = compra.getFechaEmision() != null ? compra.getFechaEmision() : LocalDateTime.now();
+		AsientoContable asiento = new AsientoContable(numero, fecha,
+				"Compra " + compra.getNumeroFactura() + " - " + compra.getProveedor(), "COMPRA", compra.getId());
+
+		CuentaContable cInventario = buscarPorCodigo("1.1.4.01");
+		CuentaContable cGasto = buscarPorCodigo("6.1.3");
+		if (cGasto == null) cGasto = buscarPorCodigo("5.1.1.01");
+		CuentaContable cIva = buscarPorCodigo("1.1.3.01");
+		CuentaContable cCxp = buscarPorCodigo("2.1.1.01");
+		CuentaContable cBancos = buscarPorCodigo("1.1.1.02");
+		CuentaContable cCaja = buscarPorCodigo("1.1.1.01");
+
+		String condicion = (compra.getCondicionPago() != null ? compra.getCondicionPago() : "CREDITO").toUpperCase(Locale.ROOT);
+		boolean contado = condicion.contains("CONTADO") || condicion.contains("EFECTIVO") || condicion.contains("TRANSFERENCIA") || condicion.contains("TRANSFER");
+
+		List<AsientoDetalle> detalles = new ArrayList<>();
+		if (cInventario != null && subtotalInventario.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cInventario, subtotalInventario, null, "Inventario por compra"));
+		}
+		if (cGasto != null && subtotalFlete.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cGasto, subtotalFlete, null, "Gastos/fletes por compra"));
+		}
+		if (cIva != null && iva.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cIva, iva, null, "IVA compras crédito fiscal"));
+		}
+		// Compra base siempre contra CxP (2.1.1.01); el pago real se registra en el asiento PAGO_COMPRA separado
+		if (cCxp != null && total.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cCxp, null, total, contado ? "Compra contado - CxP proveedores" : "Cuentas por pagar proveedores"));
+		}
+
+		BigDecimal totalDebe = detalles.stream().map(AsientoDetalle::getDebe).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal totalHaber = detalles.stream().map(AsientoDetalle::getHaber).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal diff = totalDebe.subtract(totalHaber).abs();
+		if (diff.compareTo(new BigDecimal("0.01")) <= 0 && !detalles.isEmpty()) {
+			AsientoDetalle ajuste = detalles.get(0);
+			BigDecimal debeActual = ajuste.getDebe() != null ? ajuste.getDebe() : BigDecimal.ZERO;
+			ajuste.setDebe(debeActual.add(totalHaber.subtract(totalDebe)));
+			totalDebe = detalles.stream().map(AsientoDetalle::getDebe).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+		}
+
+		asiento.setTotalDebe(totalDebe);
+		asiento.setTotalHaber(totalHaber);
+		asiento.setDetalles(new ArrayList<>());
+		asientoRepo.save(asiento);
+		for (AsientoDetalle dd : detalles) {
+			dd.setAsiento(asiento);
+			asientoDetalleRepo.save(dd);
+		}
+		return asiento.getId();
+	}
+
+	@Transactional
+	public void registrarAsientoRetencionCompra(CompraFactura compra, BigDecimal totalRetenido, BigDecimal renta, BigDecimal iva) {
+		if (compra == null) return;
+		if (asientoRepo.existsByOrigenTipoAndOrigenId("RETENCION_COMPRA", compra.getId())) return;
+		periodoService.validarFechaEnPeriodoAbierto(compra.getFechaEmision() != null ? compra.getFechaEmision() : LocalDateTime.now());
+		String numero = "RET-COMP-" + compra.getId();
+		LocalDateTime fecha = compra.getFechaEmision() != null ? compra.getFechaEmision() : LocalDateTime.now();
+		AsientoContable asiento = new AsientoContable(numero, fecha, "Retención compra " + compra.getNumeroFactura(), "RETENCION_COMPRA", compra.getId());
+		List<AsientoDetalle> detalles = new ArrayList<>();
+		CuentaContable cCxp = buscarPorCodigo("2.1.1.01");
+		CuentaContable cRetRenta = buscarPorCodigo("2.1.2.02");
+		CuentaContable cRetIva = buscarPorCodigo("2.1.2.03");
+		if (cCxp != null && totalRetenido.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cCxp, totalRetenido, null, "CxP proveedores (retención)"));
+		}
+		if (cRetRenta != null && renta.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cRetRenta, null, renta, "Retenciones de renta por pagar"));
+		}
+		if (cRetIva != null && iva.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cRetIva, null, iva, "Retenciones de IVA por pagar"));
+		}
+		BigDecimal td = detalles.stream().map(AsientoDetalle::getDebe).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal th = detalles.stream().map(AsientoDetalle::getHaber).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+		asiento.setTotalDebe(td);
+		asiento.setTotalHaber(th);
+		asiento.setDetalles(new ArrayList<>());
+		asientoRepo.save(asiento);
+		for (AsientoDetalle dd : detalles) { dd.setAsiento(asiento); asientoDetalleRepo.save(dd); }
+	}
+
+	@Transactional
+	public void registrarAsientoPagoCompra(CompraFactura compra, BigDecimal neto, String medio, String referenciaPago, String bancoOrigen) {
+		if (compra == null) return;
+		if (asientoRepo.existsByOrigenTipoAndOrigenId("PAGO_COMPRA", compra.getId())) return;
+		periodoService.validarFechaEnPeriodoAbierto(compra.getFechaEmision() != null ? compra.getFechaEmision() : LocalDateTime.now());
+		String numero = "PAG-COMP-" + compra.getId();
+		LocalDateTime fecha = compra.getFechaEmision() != null ? compra.getFechaEmision() : LocalDateTime.now();
+		String glosa = "Pago Compra " + compra.getNumeroFactura();
+		if (medio != null && medio.toUpperCase().contains("TRANSFER") && referenciaPago != null && !referenciaPago.isBlank()) {
+			glosa += " - Transf. Ref: " + referenciaPago + (bancoOrigen != null && !bancoOrigen.isBlank() ? " (" + bancoOrigen + ")" : "");
+		}
+		AsientoContable asiento = new AsientoContable(numero, fecha, glosa, "PAGO_COMPRA", compra.getId());
+		List<AsientoDetalle> detalles = new ArrayList<>();
+		CuentaContable cCxp = buscarPorCodigo("2.1.1.01");
+		CuentaContable cBancos = buscarPorCodigo("1.1.1.02");
+		CuentaContable cCaja = buscarPorCodigo("1.1.1.01");
+		CuentaContable cCredito = (medio != null && medio.toUpperCase().contains("EFECTIVO")) ? cCaja : cBancos;
+		if (cCxp != null && neto.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cCxp, neto, null, "CxP proveedores (pago)"));
+		}
+		if (cCredito != null && neto.compareTo(BigDecimal.ZERO) > 0) {
+			detalles.add(new AsientoDetalle(asiento, cCredito, null, neto, "Bancos/Caja"));
+		}
+		BigDecimal td = detalles.stream().map(AsientoDetalle::getDebe).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal th = detalles.stream().map(AsientoDetalle::getHaber).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+		asiento.setTotalDebe(td);
+		asiento.setTotalHaber(th);
+		asiento.setDetalles(new ArrayList<>());
+		asientoRepo.save(asiento);
+		for (AsientoDetalle dd : detalles) { dd.setAsiento(asiento); asientoDetalleRepo.save(dd); }
+	}
+
+	private BigDecimal nz(BigDecimal v) {
         return v != null ? v : BigDecimal.ZERO;
     }
 }

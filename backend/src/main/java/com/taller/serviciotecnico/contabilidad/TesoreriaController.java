@@ -4,7 +4,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
@@ -23,11 +25,12 @@ public class TesoreriaController {
             @RequestParam(required = false) String buscar,
             @RequestParam(required = false) String tipo,
             @RequestParam(required = false) String estado,
+            @RequestParam(required = false) String medio,
             @RequestParam(required = false) String desde,
             @RequestParam(required = false) String hasta) {
-        LocalDateTime d = parseFecha(desde);
-        LocalDateTime h = parseFecha(hasta);
-        return ResponseEntity.ok(servicio.listarMovimientos(buscar, tipo, estado, d, h));
+        LocalDateTime d = parseFechaInicio(desde);
+        LocalDateTime h = parseFechaFin(hasta);
+        return ResponseEntity.ok(servicio.listarMovimientos(buscar, tipo, estado, d, h, medio));
     }
 
     @PostMapping
@@ -50,8 +53,15 @@ public class TesoreriaController {
         }
     }
 
-    private LocalDateTime parseFecha(String s) {
+    private LocalDateTime parseFechaInicio(String s) {
         if (s == null || s.isBlank()) return null;
+        if (s.length() == 10) return LocalDate.parse(s).atStartOfDay();
+        return LocalDateTime.parse(s);
+    }
+
+    private LocalDateTime parseFechaFin(String s) {
+        if (s == null || s.isBlank()) return null;
+        if (s.length() == 10) return LocalDate.parse(s).atTime(LocalTime.MAX);
         return LocalDateTime.parse(s);
     }
 }

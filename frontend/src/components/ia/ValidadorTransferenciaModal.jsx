@@ -119,18 +119,18 @@ export default function ValidadorTransferenciaModal({ isOpen, onClose, onValidar
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 p-6 max-h-[90vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 p-6 max-h-[90vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Upload className="w-5 h-5 text-blue-400" />
-            <h2 className="text-lg font-bold text-slate-100">Validador de Transferencia Bancaria</h2>
+            <Upload className="w-5 h-5 text-sky-700 dark:text-sky-400" />
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Validador de Transferencia Bancaria</h2>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <p className="text-sm text-slate-400 mb-6">
+        <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
           Sube una captura de pantalla o foto del comprobante de transferencia. El sistema leera
           el banco, numero de comprobante, monto y fecha. Puedes pegar desde el portapapeles con Ctrl+V.
         </p>
@@ -142,11 +142,11 @@ export default function ValidadorTransferenciaModal({ isOpen, onClose, onValidar
             type="file"
             accept="image/jpeg,image/png,image/jpg"
             onChange={handleArchivoCambio}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10 text-slate-800 dark:text-slate-100"
           />
           <div className="flex flex-col items-center gap-3">
-            <Camera className="w-10 h-10 text-slate-400 group-hover:text-blue-400 transition-colors" />
-            <span className="text-sm font-medium text-slate-300 group-hover:text-blue-300">
+            <Camera className="w-10 h-10 text-slate-600 dark:text-slate-400 group-hover:text-blue-400 transition-colors" />
+            <span className="text-sm font-medium text-slate-600 dark:text-slate-300 group-hover:text-blue-300">
               {archivo ? archivo.name : 'Seleccionar imagen del comprobante'}
             </span>
             <span className="text-xs text-slate-500">JPG, PNG • Max 5MB</span>
@@ -155,7 +155,7 @@ export default function ValidadorTransferenciaModal({ isOpen, onClose, onValidar
 
         {vistaPrevia && (
           <div className="mb-6 relative">
-            <img src={vistaPrevia} alt="Comprobante" className="w-full max-h-64 object-cover rounded-lg border border-slate-700" />
+            <img src={vistaPrevia} alt="Comprobante" className="w-full max-h-64 object-cover rounded-lg border border-slate-200 dark:border-slate-700" />
             <button
               onClick={() => { setArchivo(null); setVistaPrevia(null); }}
               className="absolute -top-3 -right-3 bg-red-600 text-white rounded-full p-1.5 hover:bg-red-500 transition-colors"
@@ -173,7 +173,7 @@ export default function ValidadorTransferenciaModal({ isOpen, onClose, onValidar
             navigator.clipboard.read && handlePegarPortapapeles(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true }));
           }}
           disabled={!navigator.clipboard}
-          className="flex items-center gap-2 px-3 py-2 text-sm text-slate-300 bg-slate-800 border border-slate-600 rounded-lg hover:bg-slate-700 hover:text-white transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 px-3 py-2 text-sm text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-600 rounded-lg hover:bg-slate-700 hover:text-slate-900 dark:text-white transition-colors disabled:opacity-50"
           title="Pegar imagen desde portapapeles (Ctrl+V)"
         >
           <Copy className="w-4 h-4" />
@@ -186,7 +186,7 @@ export default function ValidadorTransferenciaModal({ isOpen, onClose, onValidar
           disabled={cargando || !archivo}
           className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-colors flex items-center justify-center gap-2 ${
             cargando || !archivo
-              ? 'bg-slate-600 text-slate-300 cursor-not-allowed'
+              ? 'bg-slate-600 text-slate-600 dark:text-slate-300 cursor-not-allowed'
               : 'bg-blue-600 hover:bg-blue-500'
           }`}
         >
@@ -209,44 +209,44 @@ export default function ValidadorTransferenciaModal({ isOpen, onClose, onValidar
 
         {/* Resultado */}
         {resultado && (
-          <div className="mt-6 border border-slate-700 rounded-xl bg-slate-800/50 p-4">
+          <div className="mt-6 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-100/50 dark:bg-slate-800/50 p-4">
             <div className="flex items-center gap-2 mb-3">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-sm font-bold text-slate-200">Resultado de validacion</h3>
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Resultado de validacion</h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">
+              <div className="bg-white dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200 dark:border-slate-700/50">
                 <p className="text-xs text-slate-500 uppercase font-medium">Banco Origen</p>
-                <p className="text-sm text-slate-100">{resultado.bancoOrigen || '-'}</p>
+                <p className="text-sm text-slate-900 dark:text-white">{resultado.bancoOrigen || '-'}</p>
               </div>
-              <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">
+              <div className="bg-white dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200 dark:border-slate-700/50">
                 <p className="text-xs text-slate-500 uppercase font-medium">Numero Comprobante</p>
-                <p className="text-sm text-slate-100 break-all">{resultado.numeroComprobante || '-'}</p>
+                <p className="text-sm text-slate-900 dark:text-white break-all">{resultado.numeroComprobante || '-'}</p>
               </div>
-              <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">
+              <div className="bg-white dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200 dark:border-slate-700/50">
                 <p className="text-xs text-slate-500 uppercase font-medium">Monto Transferido</p>
                 <p className={`text-sm font-bold ${hayAlertaMonto ? 'text-red-400' : 'text-emerald-400'}`}>
                   ${resultado.montoTransferido?.toFixed(2) || '-'}
                 </p>
               </div>
-              <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">
+              <div className="bg-white dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200 dark:border-slate-700/50">
                 <p className="text-xs text-slate-500 uppercase font-medium">Fecha / Hora</p>
-                <p className="text-sm text-slate-100 break-all">{resultado.fechaHoraComprobante || '-'}</p>
+                <p className="text-sm text-slate-900 dark:text-white break-all">{resultado.fechaHoraComprobante || '-'}</p>
               </div>
             </div>
 
             {resultado.beneficiarioDetectado && (
-              <div className="mt-3 bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">
+              <div className="mt-3 bg-white dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200 dark:border-slate-700/50">
                 <p className="text-xs text-slate-500 uppercase font-medium">Beneficiario Detectado</p>
-                <p className="text-sm text-slate-100 break-all">{resultado.beneficiarioDetectado}</p>
+                <p className="text-sm text-slate-900 dark:text-white break-all">{resultado.beneficiarioDetectado}</p>
               </div>
             )}
 
             {(resultado.alertasValidacion && resultado.alertasValidacion.length > 0) && (
               <div className="mt-3 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10">
                 <div className="flex items-start gap-2 mb-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 mt-0.5" />
                   <p className="text-sm font-medium text-amber-200">Alertas de validacion</p>
                 </div>
                 <ul className="list-disc list-inside text-xs text-amber-100 space-y-1">
@@ -259,10 +259,10 @@ export default function ValidadorTransferenciaModal({ isOpen, onClose, onValidar
           </div>
         )}
 
-        <div className="mt-6 pt-4 border-t border-slate-700/50 flex items-center justify-between">
+        <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700/50 flex items-center justify-between">
           <button
             onClick={() => { setArchivo(null); setVistaPrevia(null); setResultado(null); setError(null); }}
-            className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors"
+            className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors"
           >
             Limpiar
           </button>
@@ -277,7 +277,7 @@ export default function ValidadorTransferenciaModal({ isOpen, onClose, onValidar
             className={`px-4 py-2 text-sm font-medium transition-colors rounded-lg ${
               resultado
                 ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                : 'bg-slate-600 text-slate-400 cursor-not-allowed'
+                : 'bg-slate-600 text-slate-600 dark:text-slate-400 cursor-not-allowed'
             }`}
           >
             {resultado ? 'Aplicar al pago' : 'Sin resultado'}

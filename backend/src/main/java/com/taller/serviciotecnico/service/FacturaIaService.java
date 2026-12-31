@@ -76,6 +76,10 @@ public class FacturaIaService {
 - Cada fila de la tabla es una línea independiente, incluso si el mismo producto aparece en varias filas.
 			- Para cada línea extrae TODOS los campos solicitados abajo.
 			- Ignora líneas de subtotales, IVA, totales o pie de pagina que no sean productos/fletes.
+			- EXTRACCIÓN DE PRECIOS (CRÍTICO): Para cada fila de detalle, lee la columna de precio unitario de la tabla. Busca encabezados como "Precio Unitario", "Valor Unitario", "P.Unit.", "P.U.", "Precio", "Valor", "Costo Unitario". El campo "precioUnitarioLista" es el precio unitario bruto de cada línea y DEBE ser el valor real de esa columna, nunca 0 cuando exista un precio en el documento. Si la tabla tiene una columna de precios, extrae cada precio de su fila correspondiente.
+			- "totalFactura": lee el bloque de totales finales buscando específicamente "VALOR TOTAL", "Total", "Importe Total" o "Total a Pagar". Es el monto final que ya incluye el IVA 15%. Este campo DEBE ser el valor real del documento, nunca 0 cuando exista un total en el PDF.
+			- "subtotalSinIva": subtotal de la factura antes de IVA (busca "Subtotal", "Subtotal 15%", "Subtotal 0%"). Nunca 0 cuando exista un subtotal.
+			- "totalIva15": valor del IVA 15% (busca "IVA 15%", "Impuesto", "Valor IVA"). Nunca 0 cuando exista un IVA en el documento.
 			- "numeroAutorizacion" es la clave de acceso SRI de 49 dígitos (si aparece).
 			- "fechaEmision" formato YYYY-MM-DD.
 			- "costoUnitarioNeto" = (precioUnitarioLista * cantidad - descuentoLineaUsd) / cantidad, con 4 decimales (HALF_UP). Este es el costo real para Costo Promedio Ponderado.
@@ -92,6 +96,9 @@ public class FacturaIaService {
 			- "descripcion": nombre completo incluyendo color o variante al final (ej: "Telefono Tecno Spark 50 5G KN8 18gb (6gb+12gb) + 256gb champ"). No recortes ni abrevies la descripción.
 - Para el total de la factura, lee el bloque de totales finales buscando específicamente el campo "VALOR TOTAL" (monto final que ya incluye el IVA 15%, ej. 5118.55). Verifica matemáticamente que subtotalSinIva + totalIva15 == totalFactura.
 Devuelve UNICAMENTE el JSON valido sin bloques markdown con estas claves:
+- Todos los valores numericos deben ser los reales extraidos del documento (nunca 0 cuando exista un precio/cantidad/subtotal/total en el PDF/XML/imagen).
+- Usa punto decimal (.) y no incluyas simbolos $ ni comas.
+- Las claves exactas para los items son: "precioUnitarioLista" para COSTO LISTA, "descuentoLineaUsd" para DSCTO y "costoUnitarioNeto" para COSTO NETO UNITARIO; para la cabecera usa "totalFactura" para Total Factura.
 			1. "proveedor": string (Razon Social, ej: "CONEDERA S.A.")
 			2. "rucProveedor": string (ej: "0992415290001")
 			3. "numeroFactura": string (ej: "043-001-000052178")
@@ -176,40 +183,52 @@ Devuelve UNICAMENTE el JSON valido sin bloques markdown con estas claves:
 
 // Recalcular costoUnitarioNeto exacto con 4 decimales HALF_UP: (precioUnitarioLista * cantidad - descuentoLineaUsd) / cantidad
 BigDecimal costoCalculado = null;
-if (precioUnitarioLista != null && cantidad != null && cantidad > 0) {
+boolean precioUnitarioValido = precioUnitarioLista != null && precioUnitarioLista.compareTo(BigDecimal.ZERO) > 0;
+if (precioUnitarioValido && cantidad != null && cantidad > 0) {
 	costoCalculado = precioUnitarioLista.multiply(BigDecimal.valueOf(cantidad)).subtract(descuentoLineaUsd != null ? descuentoLineaUsd : BigDecimal.ZERO)
 		.divide(BigDecimal.valueOf(cantidad), 4, RoundingMode.HALF_UP);
 }
-if (esBonificacion || (subtotalLineaNeto != null && subtotalLineaNeto.compareTo(new BigDecimal("0.01")) <= 0)) {
+// esBonificacion solo es true si Gemini lo indica explícitamente Y el precio unitario es 0 (producto regalado)
+boolean esBonificacionDelIa = it.path("esBonificacion").asBoolean(false);
+if (precioUnitarioValido) {
+	esBonificacion = false;
+	costoUnitarioNeto = costoCalculado != null ? costoCalculado : BigDecimal.ZERO;
+	subtotalLineaNeto = subtotalLineaNeto != null && subtotalLineaNeto.compareTo(BigDecimal.ZERO) > 0
+		? subtotalLineaNeto
+		: precioUnitarioLista.multiply(BigDecimal.valueOf(cantidad)).subtract(descuentoLineaUsd != null ? descuentoLineaUsd : BigDecimal.ZERO);
+} else if (esBonificacionDelIa || (subtotalLineaNeto != null && subtotalLineaNeto.compareTo(new BigDecimal("0.01")) <= 0)) {
 	esBonificacion = true;
 	costoUnitarioNeto = BONIFICACION_COSTO;
 	precioVentaSinIva = BigDecimal.ZERO;
+	subtotalLineaNeto = BigDecimal.ZERO;
 } else if (costoCalculado != null) {
+	esBonificacion = false;
 	costoUnitarioNeto = costoCalculado;
 } else if (costoUnitarioNeto == null && subtotalLineaNeto != null && cantidad != null && cantidad > 0) {
+	esBonificacion = false;
 	costoUnitarioNeto = subtotalLineaNeto.divide(BigDecimal.valueOf(cantidad), 4, RoundingMode.HALF_UP);
 }
 if (costoUnitarioNeto == null) costoUnitarioNeto = BigDecimal.ZERO;
 
-					// Recalcular precios de venta con CalculadoraErpUtil si no son bonificacion
-					if (!esBonificacion) {
-						if (precioVentaSinIva == null || precioVentaSinIva.compareTo(BigDecimal.ZERO) == 0) {
-							precioVentaSinIva = CalculadoraErpUtil.calcularPrecioVentaDesdeMargenReal(costoUnitarioNeto, margenRealPorcentaje);
-						}
-						precioVentaConIva = CalculadoraErpUtil.calcularPrecioConIva15(precioVentaSinIva);
-						utilidadUsd = CalculadoraErpUtil.calcularUtilidadNeta(precioVentaSinIva, costoUnitarioNeto);
-						recargoCostoPorcentaje = CalculadoraErpUtil.calcularRecargoSobreCostoPorcentaje(costoUnitarioNeto, precioVentaSinIva);
-					} else {
-						if (precioVentaSinIva == null) precioVentaSinIva = BigDecimal.ZERO;
-						if (precioVentaConIva == null) precioVentaConIva = BigDecimal.ZERO;
-						if (utilidadUsd == null) utilidadUsd = BigDecimal.ZERO;
-						if (recargoCostoPorcentaje == null) recargoCostoPorcentaje = BigDecimal.ZERO;
-					}
+// Recalcular precios de venta cuando no es bonificación y hay costo válido
+if (!esBonificacion && costoUnitarioNeto.compareTo(BigDecimal.ZERO) > 0) {
+	if (precioVentaSinIva == null || precioVentaSinIva.compareTo(BigDecimal.ZERO) == 0) {
+		precioVentaSinIva = CalculadoraErpUtil.calcularPrecioVentaDesdeMargenReal(costoUnitarioNeto, margenRealPorcentaje);
+	}
+	precioVentaConIva = CalculadoraErpUtil.calcularPrecioConIva15(precioVentaSinIva);
+	utilidadUsd = CalculadoraErpUtil.calcularUtilidadNeta(precioVentaSinIva, costoUnitarioNeto);
+	recargoCostoPorcentaje = CalculadoraErpUtil.calcularRecargoSobreCostoPorcentaje(costoUnitarioNeto, precioVentaSinIva);
+} else if (esBonificacion) {
+	if (precioVentaSinIva == null) precioVentaSinIva = BigDecimal.ZERO;
+	if (precioVentaConIva == null) precioVentaConIva = BigDecimal.ZERO;
+	if (utilidadUsd == null) utilidadUsd = BigDecimal.ZERO;
+	if (recargoCostoPorcentaje == null) recargoCostoPorcentaje = BigDecimal.ZERO;
+}
 
-					if (precioVentaSinIva == null) precioVentaSinIva = BigDecimal.ZERO;
-					if (precioVentaConIva == null) precioVentaConIva = BigDecimal.ZERO;
-					if (utilidadUsd == null) utilidadUsd = BigDecimal.ZERO;
-					if (recargoCostoPorcentaje == null) recargoCostoPorcentaje = BigDecimal.ZERO;
+if (precioVentaSinIva == null) precioVentaSinIva = BigDecimal.ZERO;
+if (precioVentaConIva == null) precioVentaConIva = BigDecimal.ZERO;
+if (utilidadUsd == null) utilidadUsd = BigDecimal.ZERO;
+if (recargoCostoPorcentaje == null) recargoCostoPorcentaje = BigDecimal.ZERO;
 
 					// Buscar repuesto existente por codigo o nombre
 					boolean existeEnInventario = false;
@@ -262,11 +281,14 @@ if (costoUnitarioNeto == null) costoUnitarioNeto = BigDecimal.ZERO;
 	}
 
 	private BigDecimal toBigDecimal(JsonNode node) {
-		if (node == null || node.isNull() || node.asText("").isBlank()) return BigDecimal.ZERO;
-		try {
-			return new BigDecimal(node.asText()).setScale(4, RoundingMode.HALF_UP);
-		} catch (NumberFormatException e) {
-			return BigDecimal.ZERO;
-		}
+	if (node == null || node.isNull()) return BigDecimal.ZERO;
+	String raw = node.isNumber() ? node.asText() : node.asText("");
+	raw = raw.replace("$", "").replace(",", ".").trim();
+	if (raw.isBlank()) return BigDecimal.ZERO;
+	try {
+		return new BigDecimal(raw).setScale(4, RoundingMode.HALF_UP);
+	} catch (NumberFormatException e) {
+		return BigDecimal.ZERO;
 	}
+}
 }

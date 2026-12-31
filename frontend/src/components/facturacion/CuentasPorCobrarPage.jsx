@@ -4,6 +4,7 @@ import api, { carteraAPI, iaAPI } from '../../services/api';
 import { fetchPdfBlob } from '../../utils/pdfDownloader';
 import { openPdf, viewPdf } from '../../hooks/usePdf';
 import CobranzaIaModal from '../../components/ia/CobranzaIaModal';
+import { Wallet, AlertTriangle, Coins, FileText } from 'lucide-react';
 
 const METODOS = [
   { value: '01', label: 'Efectivo' },
@@ -45,6 +46,8 @@ export default function CuentasPorCobrarPage() {
   const [selectorCobroIA, setSelectorCobroIA] = useState(false);
   const [clienteSeleccionado, setClienteSeleccionado] = useState('');
   const [cobroIA, setCobroIA] = useState(null);
+  const [buscarCartera, setBuscarCartera] = useState('');
+  const [filtroCartera, setFiltroCartera] = useState('TODAS');
 
   const location = useLocation();
 
@@ -76,6 +79,15 @@ export default function CuentasPorCobrarPage() {
     });
     return Array.from(map.values()).sort((a, b) => a.nombre.localeCompare(b.nombre));
   }, [facturas]);
+
+  const facturasFiltradas = facturas.filter((f) => {
+    if (filtroCartera === 'CREDITO' && (f.condicionPago || 'CREDITO') !== 'CREDITO') return false;
+    if (filtroCartera === 'CONTADO' && (f.condicionPago || 'CREDITO') !== 'CONTADO') return false;
+    if (filtroCartera === 'PARCIALES' && String(f.estadoPago || '').toUpperCase() !== 'PARCIAL') return false;
+    const q = buscarCartera.trim().toLowerCase();
+    if (!q) return true;
+    return `${f.clienteNombre || ''}`.toLowerCase().includes(q) || `${f.numeroFacturaCompleto || ''}`.toLowerCase().includes(q);
+  });
 
   const verCronograma = async (id) => {
     try {
@@ -245,49 +257,105 @@ export default function CuentasPorCobrarPage() {
   };
 
   return (
-    <div className="bg-slate-950 text-slate-100 min-h-screen pt-3 px-5 pb-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-        <h1 className="text-xl font-bold">Cuentas por Cobrar</h1>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setSelectorCobroIA(true)}
-            className="px-3 py-2 rounded bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium flex items-center gap-2"
-          >
-            🤖 Cobro IA
-          </button>
-          <button
-            onClick={cargarCorte}
-            className="px-3 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium flex items-center gap-2"
-          >
-            💰 Corte de Caja del Día
-          </button>
+    <div className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white min-h-screen pt-3 px-5 pb-6">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm mb-5">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center rounded-full border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 text-[10px] font-bold tracking-wider text-blue-700 dark:text-blue-300">
+              COBRANZA Y GESTIÓN DE CARTERA
+            </span>
+            <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Cuentas por Cobrar</h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Control de saldos pendientes, amortización de cuotas, abonos y conciliación inteligente con IA.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setSelectorCobroIA(true)}
+              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold whitespace-nowrap transition-colors"
+            >
+              Cobro IA
+            </button>
+            <button
+              onClick={cargarCorte}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold whitespace-nowrap transition-colors"
+            >
+              Corte de Caja del Día
+            </button>
+          </div>
         </div>
       </div>
 
       {loading ? <p>Cargando...</p> : resumen && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Total por cobrar</div>
-            <div className="text-lg font-bold text-emerald-400">{fmt(resumen.totalPorCobrar)}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-t-4 border-t-amber-500 rounded-xl p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total por Cobrar</span>
+              <Wallet className="h-4 w-4 shrink-0 text-amber-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400">{fmt(resumen.totalPorCobrar)}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Saldos pendientes de la cartera</div>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Total vencido</div>
-            <div className="text-lg font-bold text-amber-400">{fmt(resumen.totalVencido)}</div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-t-4 border-t-rose-500 rounded-xl p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Vencido</span>
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-rose-600 dark:text-rose-400">{fmt(resumen.totalVencido)}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Facturas con vencimiento vencido</div>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Cobrado este mes</div>
-            <div className="text-lg font-bold text-blue-400">{fmt(resumen.cobradoEsteMes)}</div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-500 rounded-xl p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cobrado Este Mes</span>
+              <Coins className="h-4 w-4 shrink-0 text-emerald-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{fmt(resumen.cobradoEsteMes)}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Abonos registrados en el mes</div>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Facturas pendientes</div>
-            <div className="text-lg font-bold">{resumen.totalFacturasPendientes}</div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-t-4 border-t-sky-500 rounded-xl p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Facturas Pendientes</span>
+              <FileText className="h-4 w-4 shrink-0 text-sky-500" />
+            </div>
+            <div className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{resumen.totalFacturasPendientes}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Comprobantes con saldo abierto</div>
           </div>
         </div>
       )}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center gap-2">
+          <input
+            type="text"
+            placeholder="Buscar por cliente o N° de factura..."
+            value={buscarCartera}
+            onChange={(e) => setBuscarCartera(e.target.value)}
+            className="w-full sm:flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+          />
+          <div className="flex shrink-0 gap-1">
+            {[
+              { key: 'TODAS', label: 'Todas' },
+              { key: 'CREDITO', label: 'Crédito' },
+              { key: 'CONTADO', label: 'Contado' },
+              { key: 'PARCIALES', label: 'Parciales' },
+            ].map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setFiltroCartera(f.key)}
+                className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  filtroCartera === f.key
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <table className="w-full text-xs">
-          <thead className="bg-slate-800">
+          <thead className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
             <tr>
               <th className="px-3 py-2 text-left">N° Factura</th>
               <th className="px-3 py-2 text-left">Cliente</th>
@@ -300,16 +368,36 @@ export default function CuentasPorCobrarPage() {
             </tr>
           </thead>
           <tbody>
-            {facturas.length === 0 ? (
-              <tr><td colSpan="8" className="px-3 py-8 text-center text-slate-500">No hay facturas a crédito pendientes</td></tr>
-            ) : facturas.map(f => (
-              <tr key={f.id} className="border-t border-slate-800">
-                <td className="px-3 py-2">{f.numeroFacturaCompleto}</td>
-                <td className="px-3 py-2">{f.clienteNombre}</td>
-                <td className="px-3 py-2">{f.condicionPago || 'CREDITO'}</td>
+            {facturasFiltradas.length === 0 ? (
+              <tr><td colSpan="8" className="px-3 py-8 text-center text-slate-500">No hay facturas para el filtro actual</td></tr>
+            ) : facturasFiltradas.map(f => (
+              <tr key={f.id} className="border-t border-slate-200 dark:border-slate-800">
+                <td className="px-3 py-2 text-slate-800 dark:text-slate-100">{f.numeroFacturaCompleto}</td>
+                <td className="px-3 py-2 text-slate-800 dark:text-slate-100">{f.clienteNombre}</td>
+                <td className="px-3 py-2">
+                  {(f.condicionPago || 'CREDITO') === 'CREDITO' ? (
+                    <span className="inline-flex items-center rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 px-2.5 py-1 text-xs font-semibold">
+                      {f.condicionPago || 'CREDITO'}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-300 px-2.5 py-1 text-xs font-semibold">
+                      {f.condicionPago || 'CONTADO'}
+                    </span>
+                  )}
+                </td>
                 <td className="px-3 py-2 text-right">{fmt(f.totalFactura)}</td>
-                <td className="px-3 py-2 text-right">{fmt(f.saldoPendiente)}</td>
-                <td className="px-3 py-2 text-center">{f.estadoPago}</td>
+                <td className="px-3 py-2 text-right font-bold text-slate-900 dark:text-white">{fmt(f.saldoPendiente)}</td>
+                <td className="px-3 py-2 text-center">
+                  {String(f.estadoPago || '').toUpperCase() === 'PARCIAL' ? (
+                    <span className="inline-flex items-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-2.5 py-1 text-xs font-semibold">
+                      • PARCIAL
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300 px-2.5 py-1 text-xs font-semibold">
+                      • PENDIENTE
+                    </span>
+                  )}
+                </td>
                 <td className="px-3 py-2 text-center">{f.fechaVencimiento ? f.fechaVencimiento.slice(0, 10) : '-'}</td>
                 <td className="px-3 py-2 text-center space-x-1">
                   <button onClick={() => verCronograma(f.id)} className="px-2 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white">📅 Cuotas</button>
@@ -330,20 +418,23 @@ export default function CuentasPorCobrarPage() {
 
       {selectorCobroIA && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl w-full max-w-md p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold">🤖 Cobro IA</h2>
-              <button onClick={() => setSelectorCobroIA(false)} className="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600">
+              <button
+                onClick={() => setSelectorCobroIA(false)}
+                className="px-4 py-2 rounded-lg text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
                 Cerrar
               </button>
             </div>
-            <p className="text-sm text-slate-400 mb-3">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">
               Selecciona un cliente con facturas pendientes para redactar los mensajes de cobro.
             </p>
             <select
               value={clienteSeleccionado}
               onChange={(e) => setClienteSeleccionado(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-2 text-sm mb-3"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded px-2 py-2 text-sm mb-3"
             >
               <option value="">Selecciona un cliente...</option>
               {clientesCobro.map((c) => (
@@ -353,7 +444,10 @@ export default function CuentasPorCobrarPage() {
               ))}
             </select>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setSelectorCobroIA(false)} className="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-sm">
+              <button
+                onClick={() => setSelectorCobroIA(false)}
+                className="px-4 py-2 rounded-lg text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
                 Cancelar
               </button>
               <button
@@ -386,13 +480,13 @@ export default function CuentasPorCobrarPage() {
 
       {cronograma && cronogramaId !== null && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-3xl max-h-[80vh] overflow-auto p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl w-full max-w-3xl max-h-[80vh] overflow-auto p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold">Cronograma de Cuotas (Factura #{cronogramaId})</h2>
               <button onClick={cerrarCronograma} className="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600">Cerrar</button>
             </div>
             <table className="w-full text-xs">
-              <thead className="bg-slate-800">
+              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                 <tr>
                   <th className="px-2 py-2 text-left">N°</th>
                   <th className="px-2 py-2 text-left">Vencimiento</th>
@@ -405,11 +499,11 @@ export default function CuentasPorCobrarPage() {
               </thead>
               <tbody>
                 {cronograma.length === 0 ? (
-                  <tr><td colSpan="7" className="px-3 py-8 text-center text-slate-400">No hay cuotas generadas para esta factura</td></tr>
+                  <tr><td colSpan="7" className="px-3 py-8 text-center text-slate-600 dark:text-slate-400">No hay cuotas generadas para esta factura</td></tr>
                 ) : cronograma.map(c => (
-                  <tr key={c.id} className="border-t border-slate-800">
-                    <td className="px-2 py-2">{c.numeroCuota}</td>
-                    <td className="px-2 py-2">{c.fechaVencimiento ? c.fechaVencimiento.slice(0, 10) : '-'}</td>
+                  <tr key={c.id} className="border-t border-slate-200 dark:border-slate-800">
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{c.numeroCuota}</td>
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{c.fechaVencimiento ? c.fechaVencimiento.slice(0, 10) : '-'}</td>
                     <td className="px-2 py-2 text-right">{fmt(c.valorCapital)}</td>
                     <td className="px-2 py-2 text-right">{fmt(c.valorInteres)}</td>
                     <td className="px-2 py-2 text-right">{fmt(c.valorCuotaTotal)}</td>
@@ -425,7 +519,7 @@ export default function CuentasPorCobrarPage() {
 
       {abonos && abonosFacturaId !== null && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-2xl max-h-[85vh] overflow-auto p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl w-full max-w-2xl max-h-[85vh] overflow-auto p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold">Abonos de la Factura #{abonosFacturaId}</h2>
               <button onClick={cerrarAbonos} className="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600">Cerrar</button>
@@ -441,20 +535,20 @@ export default function CuentasPorCobrarPage() {
               </div>
             )}
 
-            <form onSubmit={registrarAbono} className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4 p-3 bg-slate-800/50 rounded-lg">
+            <form onSubmit={registrarAbono} className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4 p-3 bg-slate-100/50 dark:bg-slate-800/50 rounded-lg">
               {nuevoAbono.formaPagoSri === '20' ? (
                 <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <div className="text-xs font-bold text-slate-400 mb-1 uppercase tracking-wider">Comprobante / Referencia (opcional)</div>
+                    <div className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-1 uppercase tracking-wider">Comprobante / Referencia (opcional)</div>
                     <input
                       type="text" placeholder="N° Comprobante / Referencia"
                       value={nuevoAbono.numeroComprobante}
                       onChange={(e) => setNuevoAbono({ ...nuevoAbono, numeroComprobante: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm"
                     />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-slate-400 mb-1 uppercase tracking-wider">Banco</div>
+                    <div className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-1 uppercase tracking-wider">Banco</div>
                     <input
                       type="text" placeholder="Banco (ej. Banco Pichincha)"
                       value={nuevoAbono.banco}
@@ -463,10 +557,10 @@ export default function CuentasPorCobrarPage() {
                         const file = e.clipboardData?.files?.[0];
                         if (file && file.type?.startsWith('image/')) { e.preventDefault(); escanearComprobanteTransferencia(file); }
                       }}
-                      className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm"
                     />
                     <input
-                      type="file" accept="image/*" id="inputComprobanteIA" className="hidden"
+                      type="file" accept="image/*" id="inputComprobanteIA" className="hidden text-slate-800 dark:text-slate-100"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) escanearComprobanteTransferencia(file, { cerrarModal: true });
@@ -484,12 +578,12 @@ export default function CuentasPorCobrarPage() {
                 </div>
               ) : (
                 <>
-                  <div className="col-span-2 text-xs font-bold text-slate-400 mb-1 uppercase tracking-wider">Comprobante / Referencia (opcional)</div>
+                  <div className="col-span-2 text-xs font-bold text-slate-600 dark:text-slate-400 mb-1 uppercase tracking-wider">Comprobante / Referencia (opcional)</div>
                   <input
                     type="text" placeholder="N° Comprobante / Referencia"
                     value={nuevoAbono.numeroComprobante}
                     onChange={(e) => setNuevoAbono({ ...nuevoAbono, numeroComprobante: e.target.value })}
-                    className="col-span-2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                    className="col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm"
                   />
                 </>
               )}
@@ -497,13 +591,13 @@ export default function CuentasPorCobrarPage() {
                 type="number" step="0.01" min="0.01" placeholder="Monto abono"
                 value={nuevoAbono.montoAbono}
                 onChange={(e) => setNuevoAbono({ ...nuevoAbono, montoAbono: e.target.value })}
-                className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm"
                 required
               />
               <select
                 value={nuevoAbono.formaPagoSri}
                 onChange={(e) => setNuevoAbono({ ...nuevoAbono, formaPagoSri: e.target.value })}
-                className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm"
               >
                 {METODOS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
               </select>
@@ -511,7 +605,7 @@ export default function CuentasPorCobrarPage() {
                 type="text" placeholder="Observación"
                 value={nuevoAbono.observacion}
                 onChange={(e) => setNuevoAbono({ ...nuevoAbono, observacion: e.target.value })}
-                className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm"
               />
               <button
                 type="submit"
@@ -523,7 +617,7 @@ export default function CuentasPorCobrarPage() {
             </form>
 
             <table className="w-full text-xs">
-              <thead className="bg-slate-800">
+              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                 <tr>
                   <th className="px-2 py-2 text-left">N° Abono</th>
                   <th className="px-2 py-2 text-left">Fecha/Hora</th>
@@ -534,13 +628,13 @@ export default function CuentasPorCobrarPage() {
               </thead>
               <tbody>
                 {abonos.length === 0 ? (
-                  <tr><td colSpan="5" className="px-3 py-6 text-center text-slate-400">Sin abonos registrados</td></tr>
+                  <tr><td colSpan="5" className="px-3 py-6 text-center text-slate-600 dark:text-slate-400">Sin abonos registrados</td></tr>
                 ) : abonos.map(a => (
-                  <tr key={a.id} className="border-t border-slate-800">
-                    <td className="px-2 py-2">{a.id}</td>
-                    <td className="px-2 py-2">{a.fechaAbono ? a.fechaAbono.slice(0, 16).replace('T', ' ') : '-'}</td>
+                  <tr key={a.id} className="border-t border-slate-200 dark:border-slate-800">
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{a.id}</td>
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{a.fechaAbono ? a.fechaAbono.slice(0, 16).replace('T', ' ') : '-'}</td>
                     <td className="px-2 py-2 text-right">{fmt(a.montoAbono)}</td>
-                    <td className="px-2 py-2">{a.formaPagoSri || '01'}</td>
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{a.formaPagoSri || '01'}</td>
                     <td className="px-2 py-2 text-center">
                       <button onClick={() => abrirPdfAbono(a.id)} className="px-2 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white">
                         🖨️ Recibo PDF
@@ -556,12 +650,12 @@ export default function CuentasPorCobrarPage() {
 
       {modalEscaner && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[60] p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl w-full max-w-md p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold">Escanear comprobante con IA</h2>
               <button onClick={() => setModalEscaner(false)} className="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600">Cerrar</button>
             </div>
-            <p className="text-xs text-slate-400 mb-2">Sube una imagen del comprobante o pégala desde el portapapeles (Ctrl+V). Al leerla se cargan el monto, el banco y la referencia; luego registras el abono y generas el recibo PDF.</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-2">Sube una imagen del comprobante o pégala desde el portapapeles (Ctrl+V). Al leerla se cargan el monto, el banco y la referencia; luego registras el abono y generas el recibo PDF.</p>
             <div
               className={`border-2 border-dashed rounded-lg p-6 text-center text-xs mb-3 ${escaneandoTransferencia ? 'border-blue-500' : 'border-slate-600'}`}
               onPaste={(e) => {
@@ -570,13 +664,13 @@ export default function CuentasPorCobrarPage() {
               }}
             >
               {escaneandoTransferencia ? (
-                <span className="text-blue-400">🤖 Leyendo comprobante con IA...</span>
+                <span className="text-sky-700 dark:text-sky-400">🤖 Leyendo comprobante con IA...</span>
               ) : (
                 <>
                   <div className="text-2xl mb-1">🧾</div>
                   <div>Arrastra o pega aquí una imagen (Ctrl+V)</div>
                   <input
-                    type="file" accept="image/*" className="hidden" id="inputEscanerModal"
+                    type="file" accept="image/*" className="hidden text-slate-800 dark:text-slate-100" id="inputEscanerModal"
                     onChange={(e) => { const f = e.target.files?.[0]; if (f) escanearComprobanteTransferencia(f, { cerrarModal: true }); }}
                   />
                   <button type="button" onClick={() => document.getElementById('inputEscanerModal')?.click()} className="mt-2 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs">
@@ -586,9 +680,9 @@ export default function CuentasPorCobrarPage() {
               )}
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-              <div className="bg-slate-950 rounded p-2"><div className="text-slate-400">Monto cargado</div><div className="font-bold text-emerald-400">{nuevoAbono.montoAbono || '—'}</div></div>
-              <div className="bg-slate-950 rounded p-2"><div className="text-slate-400">Banco</div><div className="font-bold">{nuevoAbono.banco || '—'}</div></div>
-              <div className="bg-slate-950 rounded p-2 col-span-2"><div className="text-slate-400">Comprobante / Ref.</div><div className="font-bold">{nuevoAbono.numeroComprobante || '—'}</div></div>
+              <div className="bg-slate-50 dark:bg-slate-950 rounded p-2"><div className="text-slate-600 dark:text-slate-400">Monto cargado</div><div className="font-bold text-emerald-700 dark:text-emerald-400">{nuevoAbono.montoAbono || '—'}</div></div>
+              <div className="bg-slate-50 dark:bg-slate-950 rounded p-2"><div className="text-slate-600 dark:text-slate-400">Banco</div><div className="font-bold">{nuevoAbono.banco || '—'}</div></div>
+              <div className="bg-slate-50 dark:bg-slate-950 rounded p-2 col-span-2"><div className="text-slate-600 dark:text-slate-400">Comprobante / Ref.</div><div className="font-bold">{nuevoAbono.numeroComprobante || '—'}</div></div>
             </div>
             <button
               type="button"
@@ -614,41 +708,41 @@ export default function CuentasPorCobrarPage() {
 
       {corte && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-2xl max-h-[85vh] overflow-auto p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl w-full max-w-2xl max-h-[85vh] overflow-auto p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold">Corte de Caja — {corte.fecha}</h2>
               <button onClick={() => setCorte(null)} className="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600">Cerrar</button>
             </div>
              <div className="grid grid-cols-2 gap-2 mb-3">
-              <div className="p-3 rounded-lg bg-slate-800 border border-slate-700">
-                <div className="text-xs text-slate-400">(+) Efectivo Cobrado</div>
-                <div className="text-lg font-bold text-emerald-400">{fmt(corte.totalEfectivo)}</div>
+              <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <div className="text-xs text-slate-600 dark:text-slate-400">(+) Efectivo Cobrado</div>
+                <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400">{fmt(corte.totalEfectivo)}</div>
               </div>
-              <div className="p-3 rounded-lg bg-slate-800 border border-slate-700">
-                <div className="text-xs text-slate-400">(-) Gastos en Efectivo</div>
-                <div className="text-lg font-bold text-rose-400">{fmt(corte.totalGastosEfectivo)}</div>
+              <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <div className="text-xs text-slate-600 dark:text-slate-400">(-) Gastos en Efectivo</div>
+                <div className="text-lg font-bold text-rose-700 dark:text-rose-400">{fmt(corte.totalGastosEfectivo)}</div>
               </div>
-              <div className="p-3 rounded-lg bg-slate-800 border border-slate-700 col-span-2">
-                <div className="text-xs text-slate-400">(=) Efectivo Neto Esperado en Gaveta</div>
-                <div className="text-lg font-bold text-amber-400">{fmt(corte.efectivoNetoEsperadoEnGaveta)}</div>
+              <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 col-span-2">
+                <div className="text-xs text-slate-600 dark:text-slate-400">(=) Efectivo Neto Esperado en Gaveta</div>
+                <div className="text-lg font-bold text-amber-700 dark:text-amber-400">{fmt(corte.efectivoNetoEsperadoEnGaveta)}</div>
               </div>
-              <div className="p-3 rounded-lg bg-slate-800 border border-slate-700">
-                <div className="text-xs text-slate-400">Total Transferencias</div>
-                <div className="text-lg font-bold text-blue-400">{fmt(corte.totalTransferencias)}</div>
+              <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <div className="text-xs text-slate-600 dark:text-slate-400">Total Transferencias</div>
+                <div className="text-lg font-bold text-sky-700 dark:text-sky-400">{fmt(corte.totalTransferencias)}</div>
               </div>
-              <div className="p-3 rounded-lg bg-slate-800 border border-slate-700">
-                <div className="text-xs text-slate-400">Total Tarjetas</div>
+              <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <div className="text-xs text-slate-600 dark:text-slate-400">Total Tarjetas</div>
                 <div className="text-lg font-bold text-violet-400">{fmt(corte.totalTarjetas)}</div>
               </div>
-              <div className="p-3 rounded-lg bg-slate-800 border border-slate-700 col-span-2">
-                <div className="text-xs text-slate-400">Total General Recaudado</div>
-                <div className="text-lg font-bold text-amber-400">{fmt(corte.totalGeneral)}</div>
+              <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 col-span-2">
+                <div className="text-xs text-slate-600 dark:text-slate-400">Total General Recaudado</div>
+                <div className="text-lg font-bold text-amber-700 dark:text-amber-400">{fmt(corte.totalGeneral)}</div>
               </div>
             </div>
             {/* Arqueo de Gaveta */}
-            <div className="mb-4 p-3 rounded-lg bg-slate-800 border border-slate-700">
+            <div className="mb-4 p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-bold text-slate-300 uppercase">💵 Arqueo de Gaveta</span>
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase">💵 Arqueo de Gaveta</span>
               </div>
               {mensajeCierre && (
                 <div className={`mb-2 px-2 py-1 rounded text-xs border ${mensajeCierre.tipo === 'success'
@@ -659,20 +753,20 @@ export default function CuentasPorCobrarPage() {
               )}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Efectivo Físico Contado ($)</label>
+                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">Efectivo Físico Contado ($)</label>
                   <input
                     type="number" step="0.01" min="0"
                     value={efectivoContado}
                     onChange={(e) => setEfectivoContado(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-sm text-right"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-sm text-right"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Diferencia</label>
+                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">Diferencia</label>
                   <div className={`
                     text-xs font-bold py-1 px-2 rounded text-center
                     ${efectivoContado === '' || !corte
-                      ? 'text-slate-500 bg-slate-900/50 border-slate-700'
+                      ? 'text-slate-500 bg-white dark:bg-slate-900/50 border-slate-200 dark:border-slate-700'
                       : (() => {
                           const dif = Number(efectivoContado) - Number(corte.efectivoNetoEsperadoEnGaveta || 0);
                           if (dif === 0) return 'text-emerald-600 bg-emerald-500/20 border-emerald-500/40';
@@ -694,13 +788,13 @@ export default function CuentasPorCobrarPage() {
                   </div>
                 </div>
                 <div className="flex flex-col justify-end">
-                  <label className="block text-xs text-slate-400 mb-1">Observaciones</label>
+                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">Observaciones</label>
                   <textarea
                     value={observacionesCierre}
                     onChange={(e) => setObservacionesCierre(e.target.value)}
                     placeholder="Observaciones de cierre..."
                     rows={2}
-                    className="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-sm"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-sm"
                   />
                 </div>
               </div>
@@ -716,23 +810,23 @@ export default function CuentasPorCobrarPage() {
             {cierreGuardado && (
               <div className="mb-4 p-3 rounded-lg bg-emerald-900/30 border border-emerald-500/40">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs font-bold text-emerald-400 uppercase">💾 Último cierre guardado</span>
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase">💾 Último cierre guardado</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                   <div>
-                    <div className="text-slate-400">Fecha</div>
-                    <div className="text-emerald-300 font-bold">{cierreGuardado.fechaCierre}</div>
+                    <div className="text-slate-600 dark:text-slate-400">Fecha</div>
+                    <div className="text-emerald-700 dark:text-emerald-400 font-bold">{cierreGuardado.fechaCierre}</div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Efectivo Sistema</div>
-                    <div className="text-emerald-300 font-bold">{fmt(cierreGuardado.efectivoSistema)}</div>
+                    <div className="text-slate-600 dark:text-slate-400">Efectivo Sistema</div>
+                    <div className="text-emerald-700 dark:text-emerald-400 font-bold">{fmt(cierreGuardado.efectivoSistema)}</div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Efectivo Contado</div>
-                    <div className="text-emerald-300 font-bold">{fmt(cierreGuardado.efectivoContado)}</div>
+                    <div className="text-slate-600 dark:text-slate-400">Efectivo Contado</div>
+                    <div className="text-emerald-700 dark:text-emerald-400 font-bold">{fmt(cierreGuardado.efectivoContado)}</div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Diferencia</div>
+                    <div className="text-slate-600 dark:text-slate-400">Diferencia</div>
                     <div className={`
                       font-bold
                       ${Number(cierreGuardado.diferencia || 0) === 0 ? 'text-emerald-400'
@@ -744,27 +838,27 @@ export default function CuentasPorCobrarPage() {
                 </div>
                 <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <div className="text-slate-400">Usuario</div>
-                    <div className="text-emerald-300">{cierreGuardado.usuarioCierre}</div>
+                    <div className="text-slate-600 dark:text-slate-400">Usuario</div>
+                    <div className="text-emerald-700 dark:text-emerald-400">{cierreGuardado.usuarioCierre}</div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Registrado</div>
-                    <div className="text-emerald-300">{cierreGuardado.fechaRegistro ? cierreGuardado.fechaRegistro.slice(0, 16).replace('T', ' ') : '-'}</div>
+                    <div className="text-slate-600 dark:text-slate-400">Registrado</div>
+                    <div className="text-emerald-700 dark:text-emerald-400">{cierreGuardado.fechaRegistro ? cierreGuardado.fechaRegistro.slice(0, 16).replace('T', ' ') : '-'}</div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Observaciones</div>
-                    <div className="text-emerald-300">{cierreGuardado.observaciones || '—'}</div>
+                    <div className="text-slate-600 dark:text-slate-400">Observaciones</div>
+                    <div className="text-emerald-700 dark:text-emerald-400">{cierreGuardado.observaciones || '—'}</div>
                   </div>
                 </div>
               </div>
             )}
             <div className="flex items-center gap-2 mb-3">
               <input type="date" value={fechaCorte} onChange={(e) => setFechaCorte(e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm" />
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm" />
               <button onClick={cargarCorte} className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-sm">Consultar</button>
             </div>
             <table className="w-full text-xs">
-              <thead className="bg-slate-800">
+              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                 <tr>
                   <th className="px-2 py-2 text-left">Tipo</th>
                   <th className="px-2 py-2 text-left">Referencia</th>
@@ -775,16 +869,16 @@ export default function CuentasPorCobrarPage() {
               </thead>
               <tbody>
                 {(corte.transacciones || []).map(t => (
-                  <tr key={t.id} className="border-t border-slate-800">
-                    <td className="px-2 py-2">{t.tipo}</td>
-                    <td className="px-2 py-2">{t.referencia}</td>
-                    <td className="px-2 py-2">{t.cliente}</td>
+                  <tr key={t.id} className="border-t border-slate-200 dark:border-slate-800">
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{t.tipo}</td>
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{t.referencia}</td>
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{t.cliente}</td>
                     <td className="px-2 py-2 text-right">{fmt(t.monto)}</td>
-                    <td className="px-2 py-2">{t.metodoPago}</td>
+                    <td className="px-2 py-2 text-slate-800 dark:text-slate-100">{t.metodoPago}</td>
                   </tr>
                 ))}
                 {(corte.transacciones || []).length === 0 && (
-                  <tr><td colSpan="5" className="px-3 py-6 text-center text-slate-400">Sin transacciones en la fecha seleccionada</td></tr>
+                  <tr><td colSpan="5" className="px-3 py-6 text-center text-slate-600 dark:text-slate-400">Sin transacciones en la fecha seleccionada</td></tr>
                 )}
               </tbody>
             </table>

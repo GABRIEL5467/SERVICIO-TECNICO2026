@@ -59,6 +59,11 @@ public class CompraFactura {
 	@Column(name = "fecha_registro", nullable = false)
 	private LocalDateTime fechaRegistro = LocalDateTime.now();
 
+	@Column(name = "condicion_pago", length = 20)
+	private String condicionPago;
+	@Column(name = "medio_pago", length = 30)
+	private String medioPago;
+
 	public CompraFactura() {
 	}
 
@@ -148,5 +153,21 @@ public class CompraFactura {
 
 	public void setFechaRegistro(LocalDateTime fechaRegistro) {
 		this.fechaRegistro = fechaRegistro;
+	}
+
+	public String getCondicionPago() {
+		return condicionPago;
+	}
+
+	public void setCondicionPago(String condicionPago) {
+		this.condicionPago = condicionPago;
+	}
+
+	public String getMedioPago() {
+		return medioPago;
+	}
+
+	public void setMedioPago(String medioPago) {
+		this.medioPago = medioPago;
 	}
 }

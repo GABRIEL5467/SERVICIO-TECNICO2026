@@ -36,7 +36,7 @@ export default function ConfiguracionEmpresa() {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">DATOS DE LA EMPRESA</p>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Configuración de la empresa</h1>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-900 dark:text-white">Configuración de la empresa</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Datos de identificación tributaria, numeración de comprobantes y parámetros por defecto. Esta información alimenta el RIDE, el XML y los reportes.</p>
         </div>
       </div>
@@ -45,12 +45,12 @@ export default function ConfiguracionEmpresa() {
       {err && <div className="bg-red-50 border-red-200 text-red-800 dark:bg-red-950/40 dark:border-red-800/60 dark:text-red-300 border rounded-lg px-4 py-2 text-sm">{err}</div>}
 
       <div className="bg-white border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800 border rounded-xl p-6 space-y-4">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white"><span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded mr-2">①</span>Identificación de la empresa</h2>
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-900 dark:text-white"><span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded mr-2">①</span>Identificación de la empresa</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
             <label className="text-xs text-slate-500 dark:text-slate-400">Razón social *</label>
             <input className="w-full bg-white border-slate-300 text-slate-900 focus:border-emerald-600 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:focus:border-emerald-500 border rounded-lg px-3 py-2" value={form.razonSocial || ''} onChange={(e) => upd('razonSocial', e.target.value)} />
-            <p className="text-xs text-slate-400 mt-1">Tal como consta en el RUC (para el XML y el RIDE).</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Tal como consta en el RUC (para el XML y el RIDE).</p>
           </div>
           <div>
             <label className="text-xs text-slate-500 dark:text-slate-400">Nombre comercial</label>
@@ -59,7 +59,7 @@ export default function ConfiguracionEmpresa() {
           <div>
             <label className="text-xs text-slate-500 dark:text-slate-400">RUC *</label>
             <input className="w-full bg-white border-slate-300 text-slate-900 focus:border-emerald-600 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:focus:border-emerald-500 border rounded-lg px-3 py-2" value={form.ruc || ''} onChange={(e) => upd('ruc', e.target.value)} />
-            <p className="text-xs text-slate-400 mt-1">13 dígitos con dígito verificador válido.</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">13 dígitos con dígito verificador válido.</p>
           </div>
           <div className="md:col-span-2">
             <label className="text-xs text-slate-500 dark:text-slate-400">Dirección matriz *</label>
@@ -92,7 +92,7 @@ export default function ConfiguracionEmpresa() {
       </div>
 
       <div className="bg-white border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800 border rounded-xl p-6 space-y-4">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white"><span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded mr-2">②</span>Facturación electrónica</h2>
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-900 dark:text-white"><span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded mr-2">②</span>Facturación electrónica</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="text-xs text-slate-500 dark:text-slate-400">Establecimiento *</label>
@@ -108,6 +108,29 @@ export default function ConfiguracionEmpresa() {
               <option value="1">1 · Pruebas</option>
               <option value="2">2 · Producción</option>
             </select>
+          </div>
+          <div className="md:col-span-2">
+            <label className="text-xs text-slate-500 dark:text-slate-400">Condición frente a retenciones SRI</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex items-start gap-3 border rounded-lg p-3 cursor-pointer bg-white border-slate-200 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white hover:border-emerald-500">
+                <input type="radio" name="esAgenteRetencion" value="false" checked={!form.esAgenteRetencion} onChange={(e) => upd('esAgenteRetencion', false)} className="w-4 h-4 text-emerald-600 focus:ring-emerald-500" />
+                <div>
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-300">NO · Régimen General / RIMPE</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">No retiene</div>
+                </div>
+              </label>
+              <label className="flex items-start gap-3 border rounded-lg p-3 cursor-pointer bg-white border-slate-200 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white hover:border-emerald-500">
+                <input type="radio" name="esAgenteRetencion" value="true" checked={form.esAgenteRetencion} onChange={(e) => upd('esAgenteRetencion', true)} className="w-4 h-4 text-emerald-600 focus:ring-emerald-500" />
+                <div>
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-300">SI · Agente de Retención SRI</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Designado por el SRI</div>
+                </div>
+              </label>
+            </div>
+            <div className="mt-2">
+              <label className="text-xs text-slate-500 dark:text-slate-400 block mb-1">N.º Resolución Agente de Retención</label>
+              <input className="w-full bg-white border-slate-300 text-slate-900 focus:border-emerald-600 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:focus:border-emerald-500 border rounded-lg px-3 py-2" placeholder="Opcional" value={form.resolucionAgenteRetencion || ''} onChange={(e) => upd('resolucionAgenteRetencion', e.target.value)} />
+            </div>
           </div>
           <div>
             <label className="text-xs text-slate-500 dark:text-slate-400">Obligado a llevar contabilidad</label>
@@ -127,7 +150,7 @@ export default function ConfiguracionEmpresa() {
           <div>
             <label className="text-xs text-slate-500 dark:text-slate-400">SBU vigente (USD) *</label>
             <input className="w-full bg-white border-slate-300 text-slate-900 focus:border-emerald-600 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:focus:border-emerald-500 border rounded-lg px-3 py-2" value={form.sbuVigente || ''} onChange={(e) => upd('sbuVigente', e.target.value)} />
-            <p className="text-xs text-slate-400 mt-1">Salario Básico Unificado para Ecuador (2026: $482).</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Salario Básico Unificado para Ecuador (2026: $482).</p>
           </div>
         </div>
         <div className="bg-sky-50 border-sky-200 text-sky-900 dark:bg-sky-950/40 dark:border-sky-800/60 dark:text-sky-200 border rounded-lg px-4 py-2 text-sm">
@@ -141,15 +164,15 @@ export default function ConfiguracionEmpresa() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800 border rounded-xl p-4">
-          <h3 className="font-bold text-slate-900 dark:text-white mb-1">ⓘ Datos que se usan en los comprobantes</h3>
+          <h3 className="font-bold text-slate-900 dark:text-slate-900 dark:text-white mb-1">ⓘ Datos que se usan en los comprobantes</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">Razón social, RUC, establecimiento, punto de emisión y ambiente alimentan los RIDE y XML.</p>
         </div>
         <div className="bg-white border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800 border rounded-xl p-4">
-          <h3 className="font-bold text-slate-900 dark:text-white mb-1">⚠ Alcance tributario</h3>
+          <h3 className="font-bold text-slate-900 dark:text-slate-900 dark:text-white mb-1">⚠ Alcance tributario</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">Cálculo de IVA 15% y generación de RIDE/XML según normativa SRI 2026.</p>
         </div>
         <div className="bg-white border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800 border rounded-xl p-4">
-          <h3 className="font-bold text-slate-900 dark:text-white mb-1">📋 Respaldo de la información</h3>
+          <h3 className="font-bold text-slate-900 dark:text-slate-900 dark:text-white mb-1">📋 Respaldo de la información</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">Datos almacenados en MySQL 8 y respaldados automáticamente cada día a las 7:00 PM en carpeta local y en Google Drive desde Herramientas.</p>
         </div>
       </div>

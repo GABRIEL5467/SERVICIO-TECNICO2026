@@ -308,7 +308,7 @@ export default function Tools() {
           <div>
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
-                <Database className="w-5 h-5 text-white" />
+                <Database className="w-5 h-5 text-slate-900 dark:text-white" />
               </div>
               <h1 className="text-2xl font-bold text-foreground tracking-tight">Herramientas del Sistema</h1>
             </div>
@@ -318,22 +318,22 @@ export default function Tools() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Tarjeta de Respaldo */}
-          <Card className="border border-slate-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative">
+          <Card className="border border-slate-200 dark:border-slate-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative">
             <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-blue-500 to-blue-900" />
-            <CardHeader className="pb-4 border-b border-slate-800/50">
+            <CardHeader className="pb-4 border-b border-slate-200 dark:border-slate-800/50">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center">
-                  <Database className="w-4 h-4 text-blue-400" />
+                  <Database className="w-4 h-4 text-sky-700 dark:text-sky-400" />
                 </div>
                 <div>
-                  <CardTitle className="text-sm font-semibold text-slate-200 tracking-tight">Respaldo de Base de Datos</CardTitle>
-                  <CardDescription className="text-xs text-slate-400">Descarga un archivo SQL con todos los datos actuales</CardDescription>
+                  <CardTitle className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">Respaldo de Base de Datos</CardTitle>
+                  <CardDescription className="text-xs text-slate-600 dark:text-slate-400">Descarga un archivo SQL con todos los datos actuales</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-4">
-                <div className="bg-[#111827] rounded-xl p-6 border border-slate-800/50">
+                <div className="bg-[#111827] rounded-xl p-6 border border-slate-200 dark:border-slate-800/50">
                   <p className="text-xs text-slate-500 mb-3">El respaldo incluye: usuarios, ordenes, repuestos, proformas y reportes.</p>
                   <Button
                     onClick={handleBackup}
@@ -353,16 +353,16 @@ export default function Tools() {
           </Card>
 
           {/* Tarjeta de SincronizaciÃ³n con Google Drive */}
-          <Card className="border border-slate-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative">
+          <Card className="border border-slate-200 dark:border-slate-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative">
             <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-emerald-500 to-emerald-900" />
-            <CardHeader className="pb-4 border-b border-slate-800/50">
+            <CardHeader className="pb-4 border-b border-slate-200 dark:border-slate-800/50">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center">
-                  <Upload className="w-4 h-4 text-emerald-400" />
+                  <Upload className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 </div>
                 <div>
-                  <CardTitle className="text-sm font-semibold text-slate-200 tracking-tight">Google Drive (Nube)</CardTitle>
-                  <CardDescription className="text-xs text-slate-400">Sube respaldos automáticos a tu carpeta de Drive compartida</CardDescription>
+                  <CardTitle className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">Google Drive (Nube)</CardTitle>
+                  <CardDescription className="text-xs text-slate-600 dark:text-slate-400">Sube respaldos automáticos a tu carpeta de Drive compartida</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -379,22 +379,22 @@ export default function Tools() {
                 >
                   {gdriveStatus?.tokensGuardados ? (
                     <>
-                      <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                      <ShieldCheck className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                       <span>☁️ Google Drive conectado (tokens guardados)</span>
                     </>
                   ) : gdriveStatus?.credencialesPresentes ? (
                     <>
-                      <ShieldAlert className="w-3 h-3 text-amber-400" />
+                      <ShieldAlert className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                       <span>⚠️ Archivo OAuth encontrado, falta autorizar la cuenta</span>
                     </>
                   ) : (
                     <>
-                      <ShieldAlert className="w-3 h-3 text-amber-400" />
+                      <ShieldAlert className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                       <span>⚠️ Falta archivo ./config/gdrive-oauth-client.json</span>
                     </>
                   )}
                 </div>
-                <div className="bg-[#111827] rounded-xl p-6 border border-slate-800/50">
+                <div className="bg-[#111827] rounded-xl p-6 border border-slate-200 dark:border-slate-800/50">
                   <p className="text-xs text-slate-500 mb-4">
                     Al ejecutar se generará un respaldo SQL fresco y se subirá a la carpeta de Google Drive configurada ({gdriveStatus?.tokensGuardados ? 'configurado' : gdriveStatus?.credencialesPresentes ? 'pendiente de autorizar' : 'pendiente de credenciales'}).
                   </p>
@@ -426,7 +426,7 @@ export default function Tools() {
                   )}
                   {gdriveStatus?.autorizacionEnCurso && !gdriveStatus?.tokensGuardados && (
                     <div className="mt-2 space-y-2">
-                      <p className="text-xs text-amber-300">
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
                         Hay una autorización en curso. Completa la ventana del navegador o cancélala para reintentar.
                       </p>
                       <Button
@@ -444,7 +444,7 @@ export default function Tools() {
                     </div>
                   )}
                   {!gdriveStatus?.credencialesPresentes && (
-                    <p className="mt-3 text-xs text-rose-400">
+                    <p className="mt-3 text-xs text-rose-700 dark:text-rose-400">
                       Coloca el archivo de cliente OAuth en backend/config/gdrive-oauth-client.json y autoriza la cuenta desde el navegador la primera vez.
                     </p>
                   )}
@@ -454,38 +454,38 @@ export default function Tools() {
           </Card>
 
           {/* Tarjeta de Restaurar */}
-          <Card className="border border-slate-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative">
+          <Card className="border border-slate-200 dark:border-slate-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative">
             <div className="absolute top-0 right-0 h-1 w-full bg-gradient-to-l from-red-500 to-red-900" />
-            <CardHeader className="pb-4 border-b border-slate-800/50">
+            <CardHeader className="pb-4 border-b border-slate-200 dark:border-slate-800/50">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-red-500/15 flex items-center justify-center">
-                  <Upload className="w-4 h-4 text-red-400" />
+                  <Upload className="w-4 h-4 text-rose-700 dark:text-rose-400" />
                 </div>
                 <div>
-                  <CardTitle className="text-sm font-semibold text-slate-200 tracking-tight">Restaurar Base de Datos</CardTitle>
-                  <CardDescription className="text-xs text-slate-400">Sube un archivo SQL para restaurar los datos</CardDescription>
+                  <CardTitle className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">Restaurar Base de Datos</CardTitle>
+                  <CardDescription className="text-xs text-slate-600 dark:text-slate-400">Sube un archivo SQL para restaurar los datos</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-4">
-                <div className="bg-[#111827] rounded-xl p-6 border border-slate-800/50">
+                <div className="bg-[#111827] rounded-xl p-6 border border-slate-200 dark:border-slate-800/50">
                   <p className="text-xs text-slate-500 mb-4">Selecciona un archivo SQL generado previamente por esta herramienta.</p>
                   <label className="block">
                     <input
                       type="file"
                       accept=".sql"
                       onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                      className="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
+                      className="block w-full text-sm text-slate-600 dark:text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-slate-900 dark:text-white hover:file:bg-blue-500 cursor-pointer"
                     />
                   </label>
                   {selectedFile && (
                     <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg border border-blue-500/30 bg-blue-500/10">
-                      <Upload className="w-3 h-3 text-blue-400" />
-                      <span className="text-xs text-blue-300 truncate max-w-[200px]">{selectedFile.name}</span>
+                      <Upload className="w-3 h-3 text-sky-700 dark:text-sky-400" />
+                      <span className="text-xs text-sky-700 dark:text-sky-400 truncate max-w-[200px]">{selectedFile.name}</span>
                       <button
                         onClick={() => setSelectedFile(null)}
-                        className="ml-auto text-red-400 hover:text-red-300 transition-colors"
+                        className="ml-auto text-rose-700 dark:text-rose-400 hover:text-red-300 transition-colors"
                         title="Eliminar archivo"
                       >
                         <AlertTriangle className="w-3 h-3" />
@@ -511,22 +511,22 @@ export default function Tools() {
           </Card>
 
           {/* Tarjeta de Auditoría Contable */}
-          <Card className="border border-slate-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative">
+          <Card className="border border-slate-200 dark:border-slate-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative">
             <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-emerald-500 to-emerald-900" />
-            <CardHeader className="pb-4 border-b border-slate-800/50">
+            <CardHeader className="pb-4 border-b border-slate-200 dark:border-slate-800/50">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 </div>
                 <div>
-                  <CardTitle className="text-sm font-semibold text-slate-200 tracking-tight">Auditoría Contable</CardTitle>
-                  <CardDescription className="text-xs text-slate-400">Verifica cuadre de stock, IVA 15% y cartera</CardDescription>
+                  <CardTitle className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">Auditoría Contable</CardTitle>
+                  <CardDescription className="text-xs text-slate-600 dark:text-slate-400">Verifica cuadre de stock, IVA 15% y cartera</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="space-y-4">
-                <div className="bg-[#111827] rounded-xl p-6 border border-slate-800/50">
+                <div className="bg-[#111827] rounded-xl p-6 border border-slate-200 dark:border-slate-800/50">
                   <p className="text-xs text-slate-500 mb-4">Comprueba: stock vs series disponibles (IMEIs), stock vs último kardex, IVA 15% en facturas y cuadre de abonos en cartera.</p>
 
                   {/* Botón principal de auditoría */}
@@ -569,10 +569,10 @@ export default function Tools() {
                         }`}
                       >
                         <div className="flex items-center gap-2 mb-1">
-                          <PackageCheck className="w-3 h-3 text-emerald-400" />
-                          <span className="text-[10px] font-bold uppercase text-emerald-400">Stock vs IMEIs</span>
+                          <PackageCheck className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                          <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Stock vs IMEIs</span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400">
                           {discrepanciasPorArea.stockSeries.length === 0
                             ? '✅ Sin discrepancias'
                             : `⚠️ ${discrepanciasPorArea.stockSeries.length} diferencia(s)`}
@@ -586,10 +586,10 @@ export default function Tools() {
                         }`}
                       >
                         <div className="flex items-center gap-2 mb-1">
-                          <BarChart3 className="w-3 h-3 text-emerald-400" />
-                          <span className="text-[10px] font-bold uppercase text-emerald-400">Stock vs Kardex</span>
+                          <BarChart3 className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                          <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Stock vs Kardex</span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400">
                           {discrepanciasPorArea.stockKardex.length === 0
                             ? '✅ Sin discrepancias'
                             : `⚠️ ${discrepanciasPorArea.stockKardex.length} diferencia(s)`}
@@ -603,10 +603,10 @@ export default function Tools() {
                         }`}
                       >
                         <div className="flex items-center gap-2 mb-1">
-                          <CreditCard className="w-3 h-3 text-emerald-400" />
-                          <span className="text-[10px] font-bold uppercase text-emerald-400">Cuadre IVA 15%</span>
+                          <CreditCard className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                          <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Cuadre IVA 15%</span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400">
                           {discrepanciasPorArea.iva.length === 0
                             ? '✅ Sin discrepancias'
                             : `⚠️ ${discrepanciasPorArea.iva.length} diferencia(s)`}
@@ -620,10 +620,10 @@ export default function Tools() {
                         }`}
                       >
                         <div className="flex items-center gap-2 mb-1">
-                          <ShieldAlert className="w-3 h-3 text-emerald-400" />
-                          <span className="text-[10px] font-bold uppercase text-emerald-400">Cartera / Abonos</span>
+                          <ShieldAlert className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                          <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Cartera / Abonos</span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400">
                           {discrepanciasPorArea.cartera.length === 0
                             ? '✅ Sin discrepancias'
                             : `⚠️ ${discrepanciasPorArea.cartera.length} diferencia(s)`}
@@ -637,15 +637,15 @@ export default function Tools() {
                     <div className={`mt-4 p-3 rounded-lg border ${auditResult.ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/30 bg-rose-500/10 text-rose-200'}`}>
                       <div className="flex items-center gap-2 mb-2">
                         {auditResult.ok ? (
-                          <CheckCircle className="w-4 h-4 text-emerald-400" />
+                          <CheckCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                         ) : (
-                          <AlertTriangle className="w-4 h-4 text-rose-400" />
+                          <AlertTriangle className="w-4 h-4 text-rose-700 dark:text-rose-400" />
                         )}
                         <span className="text-xs font-bold uppercase">{auditResult.ok ? 'Todo cuadrado' : 'Discrepancias detectadas'}</span>
                       </div>
-                      <p className="text-xs text-slate-300 mb-2">{auditResult.mensaje}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mb-2">{auditResult.mensaje}</p>
                       {!auditResult.ok && (
-                        <ul className="text-xs list-disc list-inside space-y-1 text-rose-300">
+                        <ul className="text-xs list-disc list-inside space-y-1 text-rose-700 dark:text-rose-400">
                           {auditResult.discrepancias.map((d, i) => (
                             <li key={i}>{d}</li>
                           ))}
@@ -656,10 +656,10 @@ export default function Tools() {
                   {fixResult && (
                     <div className="mt-4 p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-200">
                       <div className="flex items-center gap-2 mb-2">
-                        <CheckCircle className="w-4 h-4 text-emerald-400" />
+                        <CheckCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                         <span className="text-xs font-bold uppercase">Saldos corregidos</span>
                       </div>
-                      <p className="text-xs text-slate-300 mb-2">{fixResult.mensaje}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mb-2">{fixResult.mensaje}</p>
                     </div>
                   )}
                 </div>
@@ -668,20 +668,20 @@ export default function Tools() {
             </Card>
             <Card className="border border-rose-800/80 bg-[#0f172a] rounded-2xl shadow-sm overflow-hidden relative lg:col-span-2">
               <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-rose-500 to-rose-900" />
-              <CardHeader className="pb-4 border-b border-slate-800/50">
+              <CardHeader className="pb-4 border-b border-slate-200 dark:border-slate-800/50">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-xl bg-rose-500/15 flex items-center justify-center">
-                    <AlertTriangle className="w-4 h-4 text-rose-400" />
+                    <AlertTriangle className="w-4 h-4 text-rose-700 dark:text-rose-400" />
                   </div>
                   <div>
-                    <CardTitle className="text-sm font-semibold text-slate-200 tracking-tight">🚀 Puesta a Cero / Limpiar Datos de Prueba</CardTitle>
-                    <CardDescription className="text-xs text-slate-400">Elimina todos los datos de prueba y reinicia las secuencias (SOP0001 y 001-001-000000001). Exclusivo ADMIN.</CardDescription>
+                    <CardTitle className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">🚀 Puesta a Cero / Limpiar Datos de Prueba</CardTitle>
+                    <CardDescription className="text-xs text-slate-600 dark:text-slate-400">Elimina todos los datos de prueba y reinicia las secuencias (SOP0001 y 001-001-000000001). Exclusivo ADMIN.</CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="pt-6">
                 <div className="bg-[#111827] rounded-xl p-6 border border-rose-800/50">
-                  <p className="text-xs text-rose-300 mb-4">Advertencia: esta operación borra facturas, proformas, órdenes, kardex, productos, series y clientes (excepto Consumidor Final). Los usuarios y roles NO se tocan. No se puede deshacer.</p>
+                  <p className="text-xs text-rose-700 dark:text-rose-400 mb-4">Advertencia: esta operación borra facturas, proformas, órdenes, kardex, productos, series y clientes (excepto Consumidor Final). Los usuarios y roles NO se tocan. No se puede deshacer.</p>
                   <Button
                     onClick={() => { setResetModalOpen(true); setResetConfirmText(''); }}
                     className="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center gap-2 transition-colors"
@@ -696,15 +696,15 @@ export default function Tools() {
         </div>
         {resetModalOpen && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-rose-700 rounded-xl w-full max-w-md p-6">
-            <h2 className="text-lg font-bold text-rose-400 mb-2">Confirmar reinicio de datos</h2>
-            <p className="text-sm text-slate-300 mb-4">Escribe exactamente <span className="font-mono font-bold text-rose-300">REINICIAR PRODUCCION</span> para confirmar. Esta acción es irreversible.</p>
+          <div className="bg-white dark:bg-slate-900 border border-rose-700 rounded-xl w-full max-w-md p-6">
+            <h2 className="text-lg font-bold text-rose-700 dark:text-rose-400 mb-2">Confirmar reinicio de datos</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">Escribe exactamente <span className="font-mono font-bold text-rose-700 dark:text-rose-400">REINICIAR PRODUCCION</span> para confirmar. Esta acción es irreversible.</p>
             <input
               type="text"
               value={resetConfirmText}
               onChange={(e) => setResetConfirmText(e.target.value)}
               placeholder="REINICIAR PRODUCCION"
-              className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm mb-4"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm mb-4"
             />
             <div className="flex gap-2">
               <Button

@@ -48,7 +48,7 @@ class ErrorBoundary extends React.Component {
   }
   render() {
     if (this.state.hasError) {
-      return <div className="p-6 bg-slate-950 min-h-screen pt-3 pb-6 text-rose-300">{String(this.state.error || 'Error de renderizado')}</div>;
+      return <div className="p-6 bg-slate-50 dark:bg-slate-950 min-h-screen pt-3 pb-6 text-rose-700 dark:text-rose-400">{String(this.state.error || 'Error de renderizado')}</div>;
     }
     return this.props.children;
   }
@@ -93,7 +93,7 @@ function App() {
     <div className="min-h-screen bg-background">
       <AuthExpiredHandler />
       {conMenu && <Navbar />}
-      <main className={conMenu ? 'container mx-auto pl-[280px] pt-3 px-5 pb-6 print:p-0 print:m-0 print:w-full print:max-w-none' : 'px-5 pb-6'}>
+      <main className={conMenu ? 'mx-auto w-full pl-[280px] pt-3 px-5 pb-6 bg-[#f4f6f8] text-slate-900 dark:bg-slate-950 dark:text-slate-100 print:p-0 print:m-0 print:w-full print:max-w-none' : 'px-5 pb-6'}>
         <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -107,6 +107,7 @@ function App() {
           <Route path="/facturas" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><HistorialFacturasVenta /></ProtectedRole>} />
           <Route path="/facturas/nueva" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><NuevaFacturaPage /></ProtectedRole>} />
           <Route path="/cuentas-por-cobrar" element={<ProtectedRole roles={['ADMIN', 'RECEPCION', 'TECNICO']}><CuentasPorCobrarPage /></ProtectedRole>} />
+          <Route path="/cobro-ia" element={<ProtectedRole roles={['ADMIN', 'RECEPCION', 'TECNICO']}><CuentasPorCobrarPage /></ProtectedRole>} />
           <Route path="/cierres-caja" element={<ProtectedRole roles={['ADMIN', 'RECEPCION', 'TECNICO']}><CierresCajaPage /></ProtectedRole>} />
           <Route path="/gastos" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><GastosPage /></ProtectedRole>} />
           <Route path="/proformas" element={<ProtectedRoute><Proformas /></ProtectedRoute>} />
@@ -126,6 +127,7 @@ function App() {
           <Route path="/usuarios" element={<ProtectedRole roles={['ADMIN']}><Usuarios /></ProtectedRole>} />
           <Route path="/configuracion-empresa" element={<ProtectedRole roles={['ADMIN']}><ConfiguracionEmpresa /></ProtectedRole>} />
           <Route path="/reportes" element={<ProtectedRole roles={['ADMIN', 'RECEPCION']}><Reportes /></ProtectedRole>} />
+          <Route path="/comisiones-tecnicos" element={<ProtectedRole roles={['ADMIN', 'ADMINISTRADOR']}><Reportes /></ProtectedRole>} />
           <Route path="/analista-negocio" element={<ProtectedRole roles={['ADMIN']}><AnalistaNegocioChat /></ProtectedRole>} />
           <Route path="/predictor-compras" element={<ProtectedRole roles={['ADMIN']}><PredictorComprasCard /></ProtectedRole>} />
           <Route path="/herramientas" element={<ProtectedRole roles={['ADMIN']}><Tools /></ProtectedRole>} />

@@ -117,18 +117,18 @@ export default function DictadoVozOrden({ isOpen, onClose, onResultado }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 max-h-[90vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 max-h-[90vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Mic className="w-5 h-5 text-cyan-400" />
-            <h2 className="text-lg font-bold text-slate-100">Dictado por Voz</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Dictado por Voz</h2>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <p className="text-sm text-slate-400 mb-6">
+        <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
           Dicta los datos del cliente y el equipo. El sistema llenara automáticamente
           el formulario de Nueva Orden de Servicio.
         </p>
@@ -146,7 +146,7 @@ export default function DictadoVozOrden({ isOpen, onClose, onResultado }) {
           className={`w-full py-8 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all ${
             escuchando
               ? 'bg-cyan-600/20 border-2 border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.3)]'
-              : 'bg-slate-800 border border-slate-600 hover:bg-slate-700 hover:border-slate-500'
+              : 'bg-slate-100 dark:bg-slate-800 border border-slate-600 hover:bg-slate-700 hover:border-slate-500'
           }`}
         >
           {escuchando ? (
@@ -156,8 +156,8 @@ export default function DictadoVozOrden({ isOpen, onClose, onResultado }) {
             </>
           ) : (
             <>
-              <Mic className="w-10 h-10 text-slate-400" />
-              <span className="text-slate-400 font-bold text-sm uppercase tracking-wider">Presiona para dictar</span>
+              <Mic className="w-10 h-10 text-slate-600 dark:text-slate-400" />
+              <span className="text-slate-600 dark:text-slate-400 font-bold text-sm uppercase tracking-wider">Presiona para dictar</span>
             </>
           )}
         </button>
@@ -172,15 +172,15 @@ export default function DictadoVozOrden({ isOpen, onClose, onResultado }) {
         <div className="mt-6">
           <div className="flex items-center gap-2 mb-2">
             <List className="w-4 h-4 text-slate-500" />
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-tighter">Transcripcion</span>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-tighter">Transcripcion</span>
           </div>
-          <div className="bg-slate-950 border border-slate-700 rounded-lg p-3 min-h-[80px] text-sm text-slate-200 leading-relaxed whitespace-pre-wrap font-mono">
+          <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg p-3 min-h-[80px] text-sm text-slate-900 dark:text-white leading-relaxed whitespace-pre-wrap font-mono">
             {transcripcion || transcripcionFinalRef.current || '...'}
           </div>
           <div className="flex gap-2 mt-2">
             <button
               onClick={limpiarTranscripcion}
-              className="flex-1 px-3 py-2 text-xs text-slate-400 bg-slate-800/50 border border-slate-600 rounded hover:bg-slate-700 hover:text-white transition-colors"
+              className="flex-1 px-3 py-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-100/50 dark:bg-slate-800/50 border border-slate-600 rounded hover:bg-slate-700 hover:text-slate-900 dark:text-white transition-colors"
             >
               Limpiar
             </button>
@@ -196,52 +196,52 @@ export default function DictadoVozOrden({ isOpen, onClose, onResultado }) {
 
         {/* Resultado */}
         {resultado && (
-          <div className="mt-6 border border-slate-700 rounded-lg bg-slate-800/50 p-4">
+          <div className="mt-6 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-100/50 dark:bg-slate-800/50 p-4">
             <div className="flex items-center gap-2 mb-3">
-              <User className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-sm font-bold text-slate-200">Datos Extraidos</h3>
+              <User className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Datos Extraidos</h3>
             </div>
             <div className="space-y-2">
               {resultado.clienteNombre && (
-                <div className="flex justify-between items-center p-2 bg-slate-900/50 rounded border border-slate-700/50">
-                  <span className="text-xs text-slate-400">Cliente</span>
-                  <span className="text-sm text-slate-100 font-medium">{resultado.clienteNombre}</span>
+                <div className="flex justify-between items-center p-2 bg-white dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700/50">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">Cliente</span>
+                  <span className="text-sm text-slate-900 dark:text-white font-medium">{resultado.clienteNombre}</span>
                 </div>
               )}
               {resultado.tipoEquipo && (
-                <div className="flex justify-between items-center p-2 bg-slate-900/50 rounded border border-slate-700/50">
-                  <span className="text-xs text-slate-400">Tipo Equipo</span>
-                  <span className="text-sm text-slate-100 font-medium">{resultado.tipoEquipo}</span>
+                <div className="flex justify-between items-center p-2 bg-white dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700/50">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">Tipo Equipo</span>
+                  <span className="text-sm text-slate-900 dark:text-white font-medium">{resultado.tipoEquipo}</span>
                 </div>
               )}
               {resultado.marca && (
-                <div className="flex justify-between items-center p-2 bg-slate-900/50 rounded border border-slate-700/50">
-                  <span className="text-xs text-slate-400">Marca</span>
-                  <span className="text-sm text-slate-100 font-medium">{resultado.marca}</span>
+                <div className="flex justify-between items-center p-2 bg-white dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700/50">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">Marca</span>
+                  <span className="text-sm text-slate-900 dark:text-white font-medium">{resultado.marca}</span>
                 </div>
               )}
               {resultado.modelo && (
-                <div className="flex justify-between items-center p-2 bg-slate-900/50 rounded border border-slate-700/50">
-                  <span className="text-xs text-slate-400">Modelo</span>
-                  <span className="text-sm text-slate-100 font-medium">{resultado.modelo}</span>
+                <div className="flex justify-between items-center p-2 bg-white dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700/50">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">Modelo</span>
+                  <span className="text-sm text-slate-900 dark:text-white font-medium">{resultado.modelo}</span>
                 </div>
               )}
               {resultado.fallaReportada && (
-                <div className="p-2 bg-slate-900/50 rounded border border-slate-700/50">
-                  <span className="text-xs text-slate-400 block mb-1">Falla Reportada</span>
-                  <span className="text-sm text-slate-100">{resultado.fallaReportada}</span>
+                <div className="p-2 bg-white dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700/50">
+                  <span className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Falla Reportada</span>
+                  <span className="text-sm text-slate-900 dark:text-white">{resultado.fallaReportada}</span>
                 </div>
               )}
               {resultado.accesoriosEntregados && (
-                <div className="flex justify-between items-center p-2 bg-slate-900/50 rounded border border-slate-700/50">
-                  <span className="text-xs text-slate-400">Accesorios</span>
-                  <span className="text-sm text-slate-100 font-medium">{resultado.accesoriosEntregados}</span>
+                <div className="flex justify-between items-center p-2 bg-white dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700/50">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">Accesorios</span>
+                  <span className="text-sm text-slate-900 dark:text-white font-medium">{resultado.accesoriosEntregados}</span>
                 </div>
               )}
               {resultado.observacionesFisicas && (
-                <div className="p-2 bg-slate-900/50 rounded border border-slate-700/50">
-                  <span className="text-xs text-slate-400 block mb-1">Observaciones Fisicas</span>
-                  <span className="text-sm text-slate-100">{resultado.observacionesFisicas}</span>
+                <div className="p-2 bg-white dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700/50">
+                  <span className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Observaciones Fisicas</span>
+                  <span className="text-sm text-slate-900 dark:text-white">{resultado.observacionesFisicas}</span>
                 </div>
               )}
             </div>

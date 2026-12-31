@@ -240,7 +240,7 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
           <div>
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
-                <Box className="w-5 h-5 text-white" />
+                <Box className="w-5 h-5 text-slate-900 dark:text-white" />
               </div>
               <h1 className="text-2xl font-bold text-foreground tracking-tight">Gestion de Inventario</h1>
             </div>
@@ -259,37 +259,37 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-3">
-          <Card className="relative overflow-hidden px-5 py-3.5 bg-blue-600 dark:bg-blue-700 text-white">
+          <Card className="relative overflow-hidden px-5 py-3.5 bg-blue-600 dark:bg-blue-700 text-slate-900 dark:text-white">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-white/90">Total Productos</span>
-              <div className="text-xl font-bold text-white">{repuestos.length}</div>
+              <span className="text-xs font-medium text-slate-900 dark:text-white/90">Total Productos</span>
+              <div className="text-xl font-bold text-slate-900 dark:text-white">{repuestos.length}</div>
             </div>
           </Card>
-          <Card className="relative overflow-hidden px-5 py-3.5 bg-emerald-500 dark:bg-emerald-600 text-white">
+          <Card className="relative overflow-hidden px-5 py-3.5 bg-emerald-500 dark:bg-emerald-600 text-slate-900 dark:text-white">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-white/90">Stock Total</span>
-              <div className="text-xl font-bold text-white">{totalStock}</div>
+              <span className="text-xs font-medium text-slate-900 dark:text-white/90">Stock Total</span>
+              <div className="text-xl font-bold text-slate-900 dark:text-white">{totalStock}</div>
             </div>
           </Card>
-          <Card className="relative overflow-hidden px-5 py-3.5 bg-amber-500 dark:bg-amber-600 text-white">
+          <Card className="relative overflow-hidden px-5 py-3.5 bg-amber-500 dark:bg-amber-600 text-slate-900 dark:text-white">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-white/90">Valor Inventario</span>
-              <div className="text-xl font-bold text-white">${totalValue.toLocaleString('es-CO')}</div>
+              <span className="text-xs font-medium text-slate-900 dark:text-white/90">Valor Inventario</span>
+              <div className="text-xl font-bold text-slate-900 dark:text-white">${totalValue.toLocaleString('es-CO')}</div>
             </div>
           </Card>
-          <Card className="relative overflow-hidden px-5 py-3.5 bg-rose-500 dark:bg-rose-600 text-white">
+          <Card className="relative overflow-hidden px-5 py-3.5 bg-rose-500 dark:bg-rose-600 text-slate-900 dark:text-white">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-white/90">Bajo Stock</span>
-              <div className="text-xl font-bold text-white">{lowStockCount}</div>
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-900 dark:text-white/90">Bajo Stock</span>
+              <div className="text-xl font-bold text-slate-900 dark:text-white">{lowStockCount}</div>
             </div>
           </Card>
         </div>
 
         {lowStockCount > 0 && (
           <div className="mb-8 rounded-lg border border-red-500/40 bg-red-950/40 p-4 flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 text-red-300" />
+            <AlertCircle className="w-5 h-5 text-rose-700 dark:text-rose-400" />
             <div>
-              <p className="text-sm font-medium text-red-300">{lowStockCount} producto(s) con stock bajo o igual a {LOW_STOCK_THRESHOLD}</p>
+              <p className="text-sm font-medium text-rose-700 dark:text-rose-400">{lowStockCount} producto(s) con stock bajo o igual a {LOW_STOCK_THRESHOLD}</p>
               <p className="text-xs text-red-200/80">Revisa y reabastece el inventario</p>
             </div>
           </div>
@@ -298,19 +298,19 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
         <div className="rounded-xl border border-l-4 border-l-emerald-500 border-input bg-[#0f172a] dark:bg-[#090d16] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#111827] border-b border-slate-700/80">
+              <thead className="bg-[#111827] border-b border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100">
                 <tr>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-slate-400 max-w-[230px]">Producto</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-400">Codigo</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-400 max-w-[115px]">SKU</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-400 max-w-[140px]">Series / IMEI</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-400">Stock</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">P. Venta Sin IVA</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">PVP Con IVA 15%</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Utilidad $</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Margen %</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400">Recargo %</th>
-                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-400 sticky right-0 bg-[#111827] z-10">Acciones</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 max-w-[230px]">Producto</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-600 dark:text-slate-400">Codigo</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-600 dark:text-slate-400 max-w-[115px]">SKU</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-600 dark:text-slate-400 max-w-[140px]">Series / IMEI</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-center text-slate-600 dark:text-slate-400">Stock</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-600 dark:text-slate-400">P. Venta Sin IVA</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-600 dark:text-slate-400">PVP Con IVA 15%</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-600 dark:text-slate-400">Utilidad $</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-600 dark:text-slate-400">Margen %</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-600 dark:text-slate-400">Recargo %</th>
+                  <th className="px-2.5 py-2 font-medium text-xs uppercase tracking-wider text-right text-slate-600 dark:text-slate-400 sticky right-0 bg-[#111827] z-10">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50">
@@ -318,14 +318,14 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                   filtered.map((r) => {
                     const isLow = (r.stock || 0) <= LOW_STOCK_THRESHOLD;
                     return (
-                      <tr key={r.id} className={`hover:bg-slate-800/30 transition-colors group ${isLow ? 'border-l-2 border-l-red-500 bg-red-950/10' : 'border-b border-slate-800/50'}`}>
-                        <td className="px-2.5 py-2 max-w-[230px]">
+                      <tr key={r.id} className={`hover:bg-slate-800/30 transition-colors group ${isLow ? 'border-l-2 border-l-red-500 bg-red-950/10' : 'border-b border-slate-200 dark:border-slate-800/50'}`}>
+                        <td className="px-2.5 py-2 max-w-[230px] text-slate-800 dark:text-slate-100">
                           <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 shrink-0">
+                            <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 shrink-0">
                               <Box className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                              <p className="font-medium text-slate-200 truncate">{r.nombre}</p>
+                              <p className="font-medium text-slate-900 dark:text-white truncate">{r.nombre}</p>
                               <p className="text-xs text-slate-500">
                                 #{r.id}
                                 {r.requiereSerie && (
@@ -336,10 +336,10 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                           </div>
                         </td>
                         <td className="px-2.5 py-2 text-center">
-                          <span className="font-mono text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded-md">{r.codigo || '-'}</span>
+                          <span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-1 rounded-md">{r.codigo || '-'}</span>
                         </td>
                         <td className="px-2.5 py-2 text-center max-w-[115px]">
-                          <span className="font-mono text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded-md truncate block" title={r.sku || ''}>{r.sku || '-'}</span>
+                          <span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-1 rounded-md truncate block" title={r.sku || ''}>{r.sku || '-'}</span>
                         </td>
                         <td className="px-2.5 py-2 text-center max-w-[140px]">
                           {Boolean(r.seriesDisponibles) && r.seriesDisponibles.length > 0 ? (
@@ -348,11 +348,11 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                                 <span key={si} className="font-mono text-[11px] text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-500/30 truncate w-24" title={s}>{s}</span>
                               ))}
                               {r.seriesDisponibles.length > 3 ? (
-                                <span className="text-[10px] text-slate-400">+{r.seriesDisponibles.length - 3}</span>
+                                <span className="text-[10px] text-slate-600 dark:text-slate-400">+{r.seriesDisponibles.length - 3}</span>
                               ) : null}
                             </div>
                           ) : r.requiereSerie ? (
-                            <span className="text-[10px] text-red-400">Sin series</span>
+                            <span className="text-[10px] text-rose-700 dark:text-rose-400">Sin series</span>
                           ) : (
                             <span className="text-[10px] text-slate-500">-</span>
                           )}
@@ -365,11 +365,11 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                             {r.stock}
                           </span>
                         </td>
-                        <td className="px-2.5 py-2 text-right text-slate-300 tabular-nums">${(r.precioVentaSinIva || 0).toFixed(2)}</td>
-                        <td className="px-2.5 py-2 text-right text-slate-300 tabular-nums">${(r.precioVentaConIva || 0).toFixed(2)}</td>
-                        <td className="px-2.5 py-2 text-right text-emerald-300 tabular-nums">${(r.utilidadUsd || 0).toFixed(2)}</td>
-                        <td className="px-2.5 py-2 text-right text-slate-300 tabular-nums">{(r.margenRealPorcentaje || 0).toFixed(2)}%</td>
-                        <td className="px-2.5 py-2 text-right text-slate-300 tabular-nums">{(r.recargoCostoPorcentaje || 0).toFixed(2)}%</td>
+                        <td className="px-2.5 py-2 text-right text-slate-600 dark:text-slate-300 tabular-nums">${(r.precioVentaSinIva || 0).toFixed(2)}</td>
+                        <td className="px-2.5 py-2 text-right text-slate-600 dark:text-slate-300 tabular-nums">${(r.precioVentaConIva || 0).toFixed(2)}</td>
+                        <td className="px-2.5 py-2 text-right text-emerald-700 dark:text-emerald-400 tabular-nums">${(r.utilidadUsd || 0).toFixed(2)}</td>
+                        <td className="px-2.5 py-2 text-right text-slate-600 dark:text-slate-300 tabular-nums">{(r.margenRealPorcentaje || 0).toFixed(2)}%</td>
+                        <td className="px-2.5 py-2 text-right text-slate-600 dark:text-slate-300 tabular-nums">{(r.recargoCostoPorcentaje || 0).toFixed(2)}%</td>
                         <td className="px-2.5 py-2 text-right sticky right-0 bg-[#0f172a] z-10">
                           <div className="flex items-center justify-end gap-2">
                             {editing === r.id ? (
@@ -377,7 +377,7 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                                 <button onClick={(e) => { e.stopPropagation(); handleGuardar(e); }} className="w-8 h-8 rounded-lg flex items-center justify-center text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20" title="Guardar">
                                   <Save className="w-4 h-4" />
                                 </button>
-                                <button onClick={handleCancelar} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 bg-slate-800 hover:bg-slate-700 hover:text-slate-200" title="Cancelar">
+                                <button onClick={handleCancelar} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-700 hover:text-slate-200" title="Cancelar">
                                   <X className="w-4 h-4" />
                                 </button>
                               </>
@@ -469,37 +469,37 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                 <Label className="text-xs font-semibold text-violet-600 dark:text-violet-400">N° Factura</Label>
                 <Input value={form.numeroFactura} onChange={(e) => setForm({ ...form, numeroFactura: e.target.value })} className="border-violet-50 focus:ring-violet-500 focus:border-violet-500" />
               </div>
-              <div className="md:col-span-2 flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-950/40 p-3">
+              <div className="md:col-span-2 flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/40 p-3">
                 <input
                   id="requiereSerie"
                   type="checkbox"
                   checked={form.requiereSerie}
                   onChange={(e) => setForm({ ...form, requiereSerie: e.target.checked })}
-                  className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500"
+                  className="h-4 w-4 rounded border-slate-600 bg-slate-100 dark:bg-slate-800 text-emerald-500 focus:ring-emerald-500"
                 />
-                <label htmlFor="requiereSerie" className="text-sm font-medium text-slate-200">
+                <label htmlFor="requiereSerie" className="text-sm font-medium text-slate-900 dark:text-white">
                   Requiere número de serie
                 </label>
                 <span className="text-xs text-slate-500">
                   Marca si este repuesto debe asignar número de serie al aprobar una proforma.
                 </span>
               </div>
-              <div className="md:col-span-2 rounded-xl border border-slate-700 bg-slate-950/40 p-4 mt-4">
+              <div className="md:col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/40 p-4 mt-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <DollarSign className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider">Ficha Financiera ERP</h3>
+                  <DollarSign className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Ficha Financiera ERP</h3>
                 </div>
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label className="text-[10px] uppercase tracking-wider text-slate-400">Costo Última Compra</Label>
+                      <Label className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">Costo Última Compra</Label>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono text-slate-300 bg-slate-800 px-2 py-1 rounded">{form.costoUltimaCompra || '0.00'}</span>
+                        <span className="text-xs font-mono text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">{form.costoUltimaCompra || '0.00'}</span>
                         <span className="text-[10px] text-slate-500">4 dec: {form.costoUltimaCompra || '0.0000'}</span>
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[10px] uppercase tracking-wider text-slate-400">Costo Actual / Promedio</Label>
+                      <Label className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">Costo Actual / Promedio</Label>
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-mono text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/30">{form.costoPromedio || '0.00'}</span>
                         <span className="text-[10px] text-slate-500">4 dec: {form.costoPromedio || '0.0000'}</span>
@@ -508,18 +508,18 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label className="text-[10px] uppercase tracking-wider text-blue-400">Margen Real % (Sobre Venta)</Label>
+                      <Label className="text-[10px] uppercase tracking-wider text-sky-700 dark:text-sky-400">Margen Real % (Sobre Venta)</Label>
                       <Input
                         type="number"
                         step="0.01"
                         value={form.margenRealPorcentaje}
                         onChange={(e) => handleCambiarMargen(e.target.value)}
-                        className="w-full text-xs bg-slate-800 border border-blue-500/30 rounded px-2 py-1 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full text-xs bg-slate-100 dark:bg-slate-800 border border-blue-500/30 rounded px-2 py-1 focus:ring-blue-500 focus:border-blue-500"
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[10px] uppercase tracking-wider text-slate-400">Recargo / Markup % (Costo)</Label>
-                      <span className="text-xs font-mono text-slate-400 bg-slate-800 px-2 py-1 rounded">{calculo.recargoCostoPct}%</span>
+                      <Label className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">Recargo / Markup % (Costo)</Label>
+                      <span className="text-xs font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">{calculo.recargoCostoPct}%</span>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -530,11 +530,11 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                         step="0.01"
                         value={form.precioVentaSinIva}
                         onChange={(e) => handleCambiarPrecioSinIva(e.target.value)}
-                        className="w-full text-xs bg-slate-800 border border-purple-500/30 rounded px-2 py-1 focus:ring-purple-500 focus:border-purple-500"
+                        className="w-full text-xs bg-slate-100 dark:bg-slate-800 border border-purple-500/30 rounded px-2 py-1 focus:ring-purple-500 focus:border-purple-500"
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[10px] uppercase tracking-wider text-emerald-400">P.V.P. Final (Inc. IVA 15%)</Label>
+                      <Label className="text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">P.V.P. Final (Inc. IVA 15%)</Label>
                       <Input
                         type="number"
                         step="0.01"
@@ -544,10 +544,10 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                       />
                     </div>
                   </div>
-                  <div className="rounded-lg border border-slate-700 bg-slate-900 p-3">
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-xs font-semibold text-slate-300">Utilidad Neta por Unidad</span>
-                      <span className={`text-xs font-mono font-bold ${parseNumero(form.costoPromedio || form.precioUnitario) > 0 ? 'text-emerald-400' : 'text-slate-400'}`}>+${calculo.utilidadUsd}</span>
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Utilidad Neta por Unidad</span>
+                      <span className={`text-xs font-mono font-bold ${parseNumero(form.costoPromedio || form.precioUnitario) > 0 ? 'text-emerald-400' : 'text-slate-600 dark:text-slate-400'}`}>+${calculo.utilidadUsd}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`text-xs font-semibold ${obtenerColorMargen(parseNumero(form.margenRealPorcentaje))}`}>
@@ -582,17 +582,17 @@ setForm({ nombre: '', codigo: '', sku: '', stock: '', precioUnitario: '', descri
                 onChange={(e) => setSeriesInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleAgregarSerieALista(); }}
                 placeholder="Número de serie / IMEI y presiona Enter"
-                className="w-full pl-9 rounded-xl border border-slate-700 bg-slate-900 py-2.5 text-sm text-slate-100 focus:border-blue-500 focus:ring-blue-500"
+                className="w-full pl-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-2.5 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
               />
               <button type="button" onClick={handleAgregarSerieALista} disabled={!seriesInput.trim()} className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50">Agregar</button>
             </div>
             {seriesList.length > 0 && (
-              <div className="max-h-60 overflow-y-auto border border-slate-800 rounded-lg bg-slate-950/40">
+              <div className="max-h-60 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-950/40">
                 <ul className="divide-y divide-slate-800">
                   {seriesList.map((s, i) => (
                     <li key={i} className="flex items-center justify-between px-3 py-2 text-sm">
-                      <span className="font-mono text-slate-200">{s}</span>
-                      <button type="button" onClick={() => handleQuitarSerie(i)} className="text-red-400 hover:text-red-300" title="Quitar">×</button>
+                      <span className="font-mono text-slate-900 dark:text-white">{s}</span>
+                      <button type="button" onClick={() => handleQuitarSerie(i)} className="text-rose-700 dark:text-rose-400 hover:text-red-300" title="Quitar">×</button>
                     </li>
                   ))}
                 </ul>

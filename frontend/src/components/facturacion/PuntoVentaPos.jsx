@@ -3,9 +3,9 @@ import { facturaAPI, inventarioAPI, repuestosAPI, proformasAPI, ordenesAPI, iaAP
 import { clientesAPI } from '../../services/api';
 import { Button } from '../ui';
 import { useToast } from '../../components/ui/Toast';
-import { Search, ShoppingCart, UserPlus, FileText, Receipt, Trash2, Loader2, AlertCircle, X, Phone, CreditCard, CheckCircle2, Save, Mail } from 'lucide-react';
+import { Search, ShoppingCart, UserPlus, FileText, Receipt, Trash2, Loader2, AlertCircle, X, Phone, CreditCard, CheckCircle2, Save, Mail, DollarSign, Banknote, Plus, Users } from 'lucide-react';
 import { fetchPdfBlob } from '../../utils/pdfDownloader';
-import { formatear2, calcularTotalesCarrito, redondear2 } from '../../utils/finanzasErp';
+import { formatear2, calcularTotalesCarrito, redondear2, calcularTotalConIva15 } from '../../utils/finanzasErp';
 import ValidadorTransferenciaModal from '../ia/ValidadorTransferenciaModal';
 
 const LIMITE_CF = 50.00;
@@ -51,6 +51,7 @@ export default function PuntoVentaPos() {
     direccion: '',
   });
   const [registrandoCliente, setRegistrandoCliente] = useState(false);
+  const [recibido, setRecibido] = useState('');
   const searchRef = useRef(null);
 
   useEffect(() => { searchRef.current?.focus(); }, []);
@@ -264,7 +265,6 @@ export default function PuntoVentaPos() {
         const factor = Math.pow(1 + pct, n);
         cuotaMensual = redondear2(va * (pct * factor) / (factor - 1));
       }
-      // Tabla para calcular intereses/total reales con ajuste en última cuota
       let saldo = va;
       let sumInteres = 0;
       let sumCuotas = 0;
@@ -296,8 +296,17 @@ export default function PuntoVentaPos() {
       setTotalConIntereses(null);
     }
   }, [total, condicionPagoPos, numeroCuotas, porcentajeInteres, abonoInicial]);
-const esConsumidorFinal = cliente.numeroIdentificacion === '9999999999999' || cliente.tipoIdentificacion === '07';
-const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
+  const esConsumidorFinal = cliente.numeroIdentificacion === '9999999999999' || cliente.tipoIdentificacion === '07';
+  const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
+
+  const esEfectivoContado = formaPago === '01' && condicionPagoPos === 'CONTADO';
+  const recibidoNum = parseFloat(recibido) || 0;
+  const cambio = redondear2(recibidoNum - total);
+
+  const aplicarBillete = (monto) => {
+    const actual = parseFloat(recibido) || 0;
+    setRecibido(formatear2(actual + monto));
+  };
 
   const nuevoClienteRapido = () => {
     const ced = window.prompt('Cédula/RUC del cliente:');
@@ -411,7 +420,6 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
 
   const emitir = async () => {
     if (carrito.length === 0) { setMensaje({ tipo: 'error', texto: 'El carrito está vacío.' }); return; }
-    // Reglas de Consumidor Final (Ecuador)
     const esCF = cliente.numeroIdentificacion === '9999999999999' || cliente.tipoIdentificacion === '07';
     if (esCF && condicionPagoPos === 'CREDITO') {
       setMensaje({ tipo: 'error', texto: 'Consumidor Final no puede comprar a Crédito. Use Contado.' });
@@ -450,6 +458,7 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
       setAbonoInicial('');
       setPlazoMeses('');
       setTransferenciaSeleccionada(null);
+      setRecibido('');
       await abrirPdf(factura.id);
     } catch (e) {
       setMensaje({ tipo: 'error', texto: e.response?.data?.message || e.message });
@@ -458,88 +467,138 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
 
   const abrirPdf = async (id) => {
     try {
-      const { blob } = await fetchPdfBlob(facturaAPI.pdf(id));
+      const { blob } = await fetchPdfBlob(facturaAPI.pdf(id) + '?t=' + Date.now());
       const url = URL.createObjectURL(blob);
-      const w = window.open('', '_blank');
-      if (w) { w.document.write(`<iframe src="${url}" width="100%" height="100%"></iframe>`); w.document.close(); }
-      else { alert('Permite pop-ups para ver el PDF.'); }
+      const w = window.open(url, '_blank');
+      if (!w) { alert('Permite pop-ups para ver el PDF.'); }
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) { setMensaje({ tipo: 'error', texto: e.message }); }
   };
 
+  const inputCls = 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors';
+  const selectCls = 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors';
+  const cardCls = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm';
+  const labelCls = 'block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1 uppercase tracking-wider';
+
   return (
-    <div className="bg-slate-900 text-slate-100 min-h-screen pt-3 px-5 pb-6">
+    <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white min-h-screen pt-3 px-5 pb-6">
       <div className="flex items-center gap-3 mb-4">
-        <ShoppingCart className="w-6 h-6 text-emerald-400" />
+        <ShoppingCart className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
         <h1 className="text-xl font-bold">Punto de Venta (POS)</h1>
-        <button onClick={abrirOpciones} className="ml-auto flex items-center gap-2 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg hover:bg-slate-700 text-sm">
+        <button onClick={abrirOpciones} className="ml-auto flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-700 text-sm text-slate-700 dark:text-slate-300">
           <FileText className="w-4 h-4" /> Cargar desde Orden / Proforma
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Panel izquierdo: búsqueda / escáner omnicanal */}
-        <div className="lg:col-span-1 space-y-3">
-          <div className="bg-slate-800 border border-slate-700 rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-2">
-              <Search className="w-4 h-4 text-slate-400" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Izquierda: Escáner láser + Catálogo rápido en stock */}
+        <div className="lg:col-span-5 space-y-3">
+          <div className={`${cardCls} p-3`}>
+            <div className="flex items-center gap-2 mb-3">
+              <Search className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <input
                 ref={searchRef}
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 onKeyDown={onKeyDownScan}
-                placeholder="Escanea IMEI, Serie, Código (SOP0001), SKU o busca por nombre..."
-                className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm"
+                placeholder="Escanea IMEI, Serie o Código (SOP0001)..."
+                className={`flex-1 ${inputCls}`}
                 autoFocus
                 spellCheck={false}
                 autoComplete="off"
               />
-              {escaneando && <Loader2 className="w-4 h-4 animate-spin" />}
+              {escaneando && <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400" />}
             </div>
-            <div className="text-[10px] text-slate-500 mb-1">Enter para escanear • clic para seleccionar</div>
-            {resultados.length > 0 && (
-              <div className="grid grid-cols-1 gap-1 max-h-72 overflow-auto border border-slate-700 rounded mt-1">
-                {resultados.map(p => (
-                  <button key={p.id} onClick={() => seleccionarResultado(p)} className="w-full text-left px-3 py-2 hover:bg-slate-700 border-t border-slate-800 first:border-t-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm">{p.nombre}</span>
-                      <span className="text-xs text-slate-400 font-mono">{p.codigo || p.sku || ''}</span>
-                    </div>
-                    <div className="text-xs text-emerald-300">${formatear2(p.precioVentaSinIva ?? p.precioUnitario)} · Stock: {p.stock} {p.requiereSerie ? `· IMEI (${(p.seriesDisponibles || []).length})` : ''}</div>
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="text-[10px] text-slate-500 dark:text-slate-500 mb-2">Enter para escanear • clic en una tarjeta para agregar al ticket</div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[58vh] overflow-y-auto pr-1">
+              {resultados.length > 0 ? (
+                resultados.map((p) => {
+                  const precioSinIva = Number(p.precioVentaSinIva ?? p.precioUnitario ?? 0);
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => seleccionarResultado(p)}
+                      className="flex flex-col gap-1.5 p-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg hover:border-emerald-300 dark:hover:border-emerald-900/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-900/10 transition-all"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">{p.codigo || p.sku || 'SOP…'}</span>
+                        {p.requiereSerie && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200/50 dark:border-amber-800/50">IMEI</span>
+                        )}
+                      </div>
+                      <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">{p.nombre || p.descripcion || 'Producto'}</div>
+                      <div className="flex items-center gap-1 text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600">
+                          {p.requiereSerie ? 'Serializado IMEI' : `Stock: ${p.stock ?? 0}`}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-end gap-1">
+                        <span className="text-xs text-slate-500 dark:text-slate-500">con IVA 15%</span>
+                        <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">${formatear2(calcularTotalConIva15(precioSinIva))}</span>
+                      </div>
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="col-span-2 flex flex-col items-center justify-center py-6 text-center">
+                  <ShoppingCart className="w-8 h-8 text-slate-400 dark:text-slate-600 mb-2" />
+                  <p className="text-xs text-slate-500 dark:text-slate-500">Catálogo de productos</p>
+                  <p className="text-[10px] text-slate-400 dark:text-slate-500 max-w-xs">Escribe un código, IMEI o nombre para filtrar los ítems en stock.</p>
+                </div>
+              )}
+            </div>
             {busqueda.trim().length > 0 && resultados.length === 0 && !escaneando && !buscando && (
-              <div className="text-xs text-slate-400 mt-1">Sin coincidencias. Presiona Enter para escanear.</div>
+              <div className="text-xs text-slate-500 dark:text-slate-500 mt-2 text-center">Sin coincidencias. Presiona Enter para escanear.</div>
             )}
           </div>
         </div>
 
-        {/* Panel derecho: cliente + carrito + cobro */}
-        <div className="lg:col-span-2 space-y-3">
-          <div className="bg-slate-800 border border-slate-700 rounded-xl p-3 grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
-            <div className="md:col-span-2">
-              <label className="text-xs text-slate-400">Cliente (Cédula/RUC)</label>
-              <div className="flex gap-1">
-                <input value={cliente.numeroIdentificacion} onChange={(e) => { const v = e.target.value; setCliente(prev => ({ ...prev, numeroIdentificacion: v, tipoIdentificacion: v === '9999999999999' ? '07' : v.length === 13 ? '04' : v.length === 10 ? '05' : prev.tipoIdentificacion, esConsumidorFinal: v === '9999999999999' })); }} className="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm font-mono" placeholder="9999999999999" />
-                <Button onClick={buscarCliente} className="text-xs px-2">Buscar</Button>
+        {/* Derecha: Cliente, Carrito y Cobro */}
+        <div className="lg:col-span-7 space-y-3">
+          {/* Bloque Cliente */}
+          <div className={`${cardCls} p-3`}>
+            <div className="flex items-end gap-2 mb-3">
+              <div className="flex-1 min-w-0">
+                <label className={labelCls}>Cédula / RUC</label>
+                <div className="flex gap-2">
+                  <input
+                    value={cliente.numeroIdentificacion}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setCliente(prev => ({
+                        ...prev,
+                        numeroIdentificacion: v,
+                        tipoIdentificacion: v === '9999999999999' ? '07' : v.length === 13 ? '04' : v.length === 10 ? '05' : prev.tipoIdentificacion,
+                        esConsumidorFinal: v === '9999999999999',
+                      }));
+                    }}
+                    className={inputCls}
+                    placeholder="9999999999999"
+                  />
+                  <button onClick={buscarCliente} className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors dark:bg-slate-700 dark:hover:bg-slate-600">
+                    <Search className="w-4 h-4 mr-1.5" /> Buscar
+                  </button>
+                </div>
               </div>
+              <Button onClick={() => setCliente({ ...emptyCliente, esConsumidorFinal: true })} variant="outline" size="sm">CF Rápido</Button>
+              <button onClick={() => setMostrarRegistroCliente(true)} className="px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-1.5">
+                <UserPlus className="w-4 h-4" /> + Cliente
+              </button>
             </div>
-            <div>
-              <label className="text-xs text-slate-400">Nombre</label>
-              <input value={cliente.nombre} onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm" placeholder="CONSUMIDOR FINAL" />
-            </div>
-            <div className="flex gap-1">
-              <Button onClick={() => setCliente({ ...emptyCliente, esConsumidorFinal: true })} className="text-xs flex-1" variant="outline">CF Rápido</Button>
-            </div>
+            {cliente.nombre && (
+              <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-800/50 rounded border border-slate-200/50 dark:border-slate-700/50">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">{cliente.nombre}</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-500">· {cliente.numeroIdentificacion}</span>
+              </div>
+            )}
+            {excedeLimiteCF && (
+              <div className="mt-3 flex items-center gap-2 p-2 bg-rose-900/30 border border-rose-500/40 rounded text-xs text-rose-200">
+                <AlertCircle className="w-4 h-4" /> Consumidor Final excede $50.00. Registre Cédula/RUC para emitir.
+              </div>
+            )}
           </div>
 
-          {excedeLimiteCF && (
-            <div className="flex items-center gap-2 p-2 bg-rose-900/30 border border-rose-500/40 rounded text-xs text-rose-200">
-              <AlertCircle className="w-4 h-4" /> Consumidor Final excede $50.00. Registre Cédula/RUC para emitir.
-            </div>
-          )}
           {mensaje && (
             <div className={`flex items-center justify-between gap-2 p-2 rounded text-xs ${mensaje.tipo === 'ok' ? 'bg-emerald-900/30 border border-emerald-500/40 text-emerald-200' : 'bg-rose-900/30 border border-rose-500/40 text-rose-200'}`}>
               <span>{mensaje.texto}</span>
@@ -547,48 +606,59 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
             </div>
           )}
 
-          <div className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
-            <table className="w-full text-xs">
-              <thead className="bg-slate-800">
-                <tr>
-                  <th className="px-3 py-2 text-left text-slate-400">Producto / IMEIs</th>
-                  <th className="px-3 py-2 text-center text-slate-400">Cant.</th>
-                  <th className="px-3 py-2 text-right text-slate-400">P. Unit.</th>
-                  <th className="px-3 py-2 text-right text-slate-400">Subtotal</th>
-                  <th className="px-3 py-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {carrito.length === 0 && (
-                  <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-500">Carrito vacío. Busca un producto o escanea un IMEI.</td></tr>
-                )}
-                {carrito.map((it, idx) => (
-                  <tr key={idx} className="border-t border-slate-800">
-                    <td className="px-3 py-2">
-                      <div className="text-slate-200">{it.descripcion}</div>
-                      <div className="text-[10px] font-mono text-slate-400">{it.codigoProducto}</div>
-                      {it.series.length > 0 && (
-                        <div className="text-[10px] text-amber-300 font-mono">IMEIs: {it.series.join(', ')}</div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-center">
-                      <input type="number" min="1" value={it.cantidad} onChange={(e) => setCarrito(prev => prev.map((x, i) => i === idx ? { ...x, cantidad: Math.max(1, Number(e.target.value) || 1) } : x))} className="w-14 bg-slate-900 border border-slate-700 rounded text-center px-1 py-1" />
-                    </td>
-                    <td className="px-3 py-2 text-right text-slate-300">${formatear2(it.precioUnitarioSinIva)}</td>
-                    <td className="px-3 py-2 text-right text-emerald-300">${formatear2(it.precioUnitarioSinIva * it.cantidad)}</td>
-                    <td className="px-3 py-2 text-center">
-                      <button onClick={() => quitarLinea(idx)} className="text-rose-400 hover:text-rose-300"><Trash2 className="w-4 h-4" /></button>
-                    </td>
+          {/* Carrito */}
+          <div className={`${cardCls} overflow-hidden`}>
+            {carrito.length === 0 ? (
+              <div className="p-10 text-center">
+                <div className="w-16 h-16 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center mx-auto mb-4 text-slate-400 dark:text-slate-500">
+                  <ShoppingCart className="w-8 h-8" />
+                </div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Carrito vacío</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+                  Escanea un IMEI con el lector o selecciona un producto del catálogo izquierdo
+                </p>
+              </div>
+            ) : (
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/50">
+                  <tr>
+                    <th className="px-3 py-2 text-left text-slate-600 dark:text-slate-400">Producto / IMEIs</th>
+                    <th className="px-3 py-2 text-center text-slate-600 dark:text-slate-400">Cant.</th>
+                    <th className="px-3 py-2 text-right text-slate-600 dark:text-slate-400">P. Unit.</th>
+                    <th className="px-3 py-2 text-right text-slate-600 dark:text-slate-400">Subtotal</th>
+                    <th className="px-3 py-2 text-slate-800 dark:text-slate-100"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {carrito.map((it, idx) => (
+                    <tr key={idx} className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50">
+                      <td className="px-3 py-2 text-slate-800 dark:text-slate-100">
+                        <div className="text-slate-900 dark:text-white">{it.descripcion}</div>
+                        <div className="text-[10px] font-mono text-slate-600 dark:text-slate-400">{it.codigoProducto}</div>
+                        {it.series.length > 0 && (
+                          <div className="text-[10px] text-amber-700 dark:text-amber-400 font-mono">IMEIs: {it.series.join(', ')}</div>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        <input type="number" min="1" value={it.cantidad} onChange={(e) => setCarrito(prev => prev.map((x, i) => i === idx ? { ...x, cantidad: Math.max(1, Number(e.target.value) || 1) } : x))} className="w-14 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-center px-1 py-1" />
+                      </td>
+                      <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">${formatear2(it.precioUnitarioSinIva)}</td>
+                      <td className="px-3 py-2 text-right text-emerald-700 dark:text-emerald-400">${formatear2(it.precioUnitarioSinIva * it.cantidad)}</td>
+                      <td className="px-3 py-2 text-center">
+                        <button onClick={() => quitarLinea(idx)} className="text-rose-600 dark:text-rose-400 hover:text-rose-300"><Trash2 className="w-4 h-4" /></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-            <div>
-              <label className="text-xs text-slate-400">Forma de pago (SRI)</label>
-              <select value={formaPago} onChange={(e) => setFormaPago(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm">
+          {/* Medio de pago y condición */}
+          <div className={`${cardCls} p-3 grid grid-cols-1 md:grid-cols-2 gap-3`}>
+            <div className="md:col-span-1">
+              <label className={labelCls}>Forma de pago (SRI)</label>
+              <select value={formaPago} onChange={(e) => setFormaPago(e.target.value)} className={selectCls}>
                 <option value="01">Efectivo</option>
                 <option value="19">Tarjeta Crédito</option>
                 <option value="16">Tarjeta Débito</option>
@@ -611,20 +681,20 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
                     </button>
                   </div>
                   {transferenciaSeleccionada && (
-                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-200">
+                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
                       <span>
                         🏦 {transferenciaSeleccionada.bancoOrigen} — Comp. #{transferenciaSeleccionada.numeroComprobante}
                       </span>
                       <div className="flex gap-1">
                         <button
                           onClick={() => { setManualBanco(transferenciaSeleccionada.bancoOrigen || ''); setManualComprobante(transferenciaSeleccionada.numeroComprobante || ''); setMostrarModalManualTransferencia(true); }}
-                          className="px-2 py-1 text-xs text-slate-400 hover:text-slate-200"
+                          className="px-2 py-1 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-200"
                         >
                           Editar
                         </button>
                         <button
                           onClick={() => setTransferenciaSeleccionada(null)}
-                          className="px-2 py-1 text-xs text-rose-400 hover:text-rose-300"
+                          className="px-2 py-1 text-xs text-rose-600 dark:text-rose-400 hover:text-rose-300"
                         >
                           Quitar
                         </button>
@@ -635,36 +705,36 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
               )}
               {/* Condición de Pago: Contado / Crédito */}
               <div className="mt-3">
-                <label className="text-xs text-slate-400 block mb-1">Condición de Pago</label>
+                <label className={labelCls}>Condición de Pago</label>
                 <select
                   value={condicionPagoPos}
                   onChange={(e) => setCondicionPagoPos(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                  className={selectCls}
                 >
                   <option value="CONTADO">Contado</option>
                   <option value="CREDITO">Crédito</option>
                 </select>
                 {condicionPagoPos === 'CREDITO' && (
                   <div className="mt-2">
-                    <label className="text-xs text-slate-400 block mb-1">Abono Inicial ($)</label>
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Abono Inicial ($)</label>
                     <input
                       type="number"
                       step="0.01"
                       min="0"
                       value={abonoInicial}
                       onChange={(e) => setAbonoInicial(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                      className={inputCls}
                       placeholder="0.00"
                     />
                   </div>
                 )}
                 {condicionPagoPos === 'CREDITO' && (
                   <div className="mt-2">
-                    <label className="text-xs text-slate-400 block mb-1">Cuotas (meses)</label>
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Cuotas (meses)</label>
                     <select
                       value={numeroCuotas}
                       onChange={(e) => setNumeroCuotas(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                      className={selectCls}
                     >
                       <option value="1">1 mes</option>
                       <option value="3">3 meses</option>
@@ -676,24 +746,24 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
                 )}
                 {condicionPagoPos === 'CREDITO' && (
                   <div className="mt-2">
-                    <label className="text-xs text-slate-400 block mb-1">Interés (%)</label>
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Interés (%)</label>
                     <input
                       type="number"
                       step="0.01"
                       min="0"
                       value={porcentajeInteres}
                       onChange={(e) => setPorcentajeInteres(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm"
+                      className={inputCls}
                     />
                   </div>
                 )}
                 {condicionPagoPos === 'CREDITO' && totalConIntereses && (
                   <div className="mt-3 p-3 rounded-lg border border-amber-500/30 bg-amber-500/5">
                     <div className="flex items-center gap-2 mb-2">
-                      <AlertCircle className="w-4 h-4 text-amber-400" />
-                      <span className="text-xs font-bold text-amber-400 uppercase">Resumen Financiamiento</span>
+                      <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+                      <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase">Resumen Financiamiento</span>
                     </div>
-                    <div className="text-xs space-y-1 text-slate-400">
+                    <div className="text-xs space-y-1 text-slate-600 dark:text-slate-400">
                       <div className="flex justify-between">
                         <span>Precio Contado (Inc. IVA 15%):</span>
                         <span className="font-mono">${formatear2(totalConIntereses.precioContado)}</span>
@@ -710,11 +780,11 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
                         <span>Interés Total ({porcentajeInteres}% mensual):</span>
                         <span className="font-mono">${formatear2(totalConIntereses.valorInteresTotal)}</span>
                       </div>
-                      <div className="flex justify-between font-bold text-emerald-400">
+                      <div className="flex justify-between font-bold text-emerald-700 dark:text-emerald-400">
                         <span>Precio Crédito Total (Entrada + Cuotas):</span>
                         <span className="font-mono">${formatear2(totalConIntereses.precioCreditoTotal)}</span>
                       </div>
-                      <div className="flex justify-between font-bold text-blue-400 mt-1 pt-1 border-t border-slate-700">
+                      <div className="flex justify-between font-bold text-sky-700 dark:text-sky-400 mt-1 pt-1 border-t border-slate-200 dark:border-slate-700">
                         <span>Cuota Mensual ({numeroCuotas} meses):</span>
                         <span className="font-mono">${formatear2(totalConIntereses.valorCuotaMensual)}</span>
                       </div>
@@ -723,59 +793,124 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
                 )}
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-xs text-slate-400">Subtotal (15%)</div>
-              <div className="font-mono">${formatear2(subtotal)}</div>
-              <div className="text-xs text-slate-400">IVA (15%)</div>
-              <div className="font-mono">${formatear2(iva)}</div>
-              {condicionPagoPos === 'CREDITO' && totalConIntereses && totalConIntereses.valorInteresTotal > 0 && (
-                <>
-                  <div className="text-xs text-slate-400">Financiamiento / Interés (0%)</div>
-                  <div className="font-mono">${formatear2(totalConIntereses.valorInteresTotal)}</div>
-                  <div className="text-xs font-bold text-amber-400">TOTAL CRÉDITO:</div>
-                  <div className="font-mono font-bold text-emerald-300">${formatear2(redondear2(subtotal + iva + totalConIntereses.valorInteresTotal))}</div>
-                </>
+
+            {/* Calculadora de cambio / Total destacado */}
+            <div className="md:col-span-1 space-y-2">
+              {esEfectivoContado && (
+                <div className={`${cardCls} p-3`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <label className={labelCls}>Efectivo recibido</label>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500">solo contado</span>
+                  </div>
+                  <div className="flex gap-1 mb-3">
+                    <button
+                      onClick={() => setRecibido(formatear2(total))}
+                      disabled={total === 0}
+                      className="flex-1 px-2 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-xs font-semibold hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800/50 transition-colors disabled:opacity-50"
+                    >
+                      Exacto
+                    </button>
+                    {[10, 20, 50, 100].map((m) => (
+                      <button
+                        key={m}
+                        onClick={() => aplicarBillete(m)}
+                        className="flex-1 px-2 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                      >
+                        $ {m}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={recibido}
+                      onChange={(e) => setRecibido(e.target.value)}
+                      placeholder="0.00"
+                      className={`flex-1 ${inputCls}`}
+                    />
+                  </div>
+                  <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Cambio / Vuelto</span>
+                      <span className={`text-sm font-bold ${cambio >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        $ {formatear2(cambio)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               )}
-              {!(condicionPagoPos === 'CREDITO' && totalConIntereses && totalConIntereses.valorInteresTotal > 0) && (
-                <>
-                  <div className="text-xs text-slate-400">TOTAL</div>
-                  <div className="font-mono text-emerald-300">${totalConIntereses ? formatear2(totalConIntereses.precioCreditoTotal) : formatear2(total)}</div>
-                </>
-              )}
-            </div>
-            <div className="flex md:justify-end">
-              <Button onClick={emitir} disabled={emitirando || excedeLimiteCF || (condicionPagoPos === 'CREDITO' && abonoInicial !== '' && isNaN(parseFloat(abonoInicial)))} className="w-full md:w-auto">
-                {emitirando ? <><Loader2 className="w-4 h-4 animate-spin mr-1" /> Emitiendo...</> : <><Receipt className="w-4 h-4 mr-1" /> Emitir Factura y Abrir PDF</>}
-              </Button>
+              <div className={`${cardCls} p-4 bg-slate-900 dark:bg-slate-800 border border-slate-700 dark:border-slate-600 shadow-lg shadow-emerald-950/20`}>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs text-slate-400 dark:text-slate-500">
+                    <span>Subtotal</span>
+                    <span>${formatear2(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-slate-400 dark:text-slate-500">
+                    <span>IVA (15%)</span>
+                    <span>${formatear2(iva)}</span>
+                  </div>
+                  {condicionPagoPos === 'CREDITO' && totalConIntereses && totalConIntereses.valorInteresTotal > 0 && (
+                    <>
+                      <div className="flex justify-between text-xs text-amber-600 dark:text-amber-400">
+                        <span>Financiamiento / Interés</span>
+                        <span>${formatear2(totalConIntereses.valorInteresTotal)}</span>
+                      </div>
+                      <div className="flex justify-between font-bold text-amber-700 dark:text-amber-400 pt-1 border-t border-amber-900/30">
+                        <span>TOTAL CRÉDITO</span>
+                        <span className="text-lg">${formatear2(redondear2(subtotal + iva + totalConIntereses.valorInteresTotal))}</span>
+                      </div>
+                    </>
+                  )}
+                  {! (condicionPagoPos === 'CREDITO' && totalConIntereses && totalConIntereses.valorInteresTotal > 0) && (
+                    <div className="flex justify-between pt-2 border-t border-slate-700/50">
+                      <span className="text-sm font-bold text-white dark:text-white">TOTAL</span>
+                      <span className="text-2xl font-bold text-emerald-400">${formatear2(total)}</span>
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={emitir}
+                  disabled={emitirando || excedeLimiteCF || (condicionPagoPos === 'CREDITO' && abonoInicial !== '' && isNaN(parseFloat(abonoInicial)))}
+                  className="w-full mt-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg shadow-emerald-950/25 transition-colors px-4 py-3 rounded-lg text-sm disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {emitirando ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Emitiendo...</>
+                  ) : (
+                    <><Receipt className="w-4 h-4" /> 🖨️ Emitir Factura y Abrir PDF</>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {selectorProducto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
-          <div className="rounded-xl border border-slate-700 bg-slate-900 shadow-2xl w-full max-w-md p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-50 dark:bg-slate-950/80 p-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl w-full max-w-md p-5">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold">Seleccionar IMEI / Serie</h3>
-              <button onClick={() => setSelectorProducto(null)} className="text-slate-400 hover:text-slate-200"><X className="w-4 h-4" /></button>
+              <button onClick={() => setSelectorProducto(null)} className="text-slate-600 dark:text-slate-400 hover:text-slate-200"><X className="w-4 h-4" /></button>
             </div>
-            <div className="text-xs text-slate-400 mb-2">{selectorProducto.nombre} · {selectorProducto.codigo} · {selectorProducto.stock} en stock</div>
+            <div className="text-xs text-slate-600 dark:text-slate-400 mb-2">{selectorProducto.nombre} · {selectorProducto.codigo} · {selectorProducto.stock} en stock</div>
             <input
               autoFocus
               placeholder="Escanea o escribe un IMEI de este producto..."
               onKeyDown={onSelectorEnter}
-              className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm font-mono mb-2"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm font-mono mb-2"
               spellCheck={false}
               autoComplete="off"
             />
-            <div className="max-h-64 overflow-auto border border-slate-700 rounded">
+            <div className="max-h-64 overflow-auto border border-slate-200 dark:border-slate-700 rounded">
               {(selectorProducto.seriesDisponibles || []).map(s => (
-                <button key={s} onClick={() => { if (agregarConSerie(selectorProducto, s)) { setSelectorProducto(null); setBusqueda(''); setResultados([]); setMensaje({ tipo: 'ok', texto: `IMEI ${s} agregado.` }); } }} className="w-full text-left px-3 py-2 hover:bg-slate-700 border-t border-slate-800 first:border-t-0 font-mono text-xs">
+                <button key={s} onClick={() => { if (agregarConSerie(selectorProducto, s)) { setSelectorProducto(null); setBusqueda(''); setResultados([]); setMensaje({ tipo: 'ok', texto: `IMEI ${s} agregado.` }); } }} className="w-full text-left px-3 py-2 hover:bg-slate-700 border-t border-slate-200 dark:border-slate-800 first:border-t-0 font-mono text-xs">
                   {s}
                 </button>
               ))}
               {(selectorProducto.seriesDisponibles || []).length === 0 && (
-                <div className="px-3 py-3 text-xs text-amber-300">No hay series disponibles registradas. Escanea un IMEI.</div>
+                <div className="px-3 py-3 text-xs text-amber-700 dark:text-amber-400">No hay series disponibles registradas. Escanea un IMEI.</div>
               )}
             </div>
           </div>
@@ -783,22 +918,22 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
       )}
 
       {mostrarCargar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
-          <div className="rounded-xl border border-slate-700 bg-slate-900 shadow-2xl w-full max-w-lg p-5 max-h-[80vh] overflow-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-50 dark:bg-slate-950/80 p-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl w-full max-w-lg p-5 max-h-[80vh] overflow-auto">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold">Cargar desde Orden / Proforma</h3>
-              <button onClick={() => setMostrarCargar(false)} className="text-slate-400 hover:text-slate-200"><X className="w-4 h-4" /></button>
+              <button onClick={() => setMostrarCargar(false)} className="text-slate-600 dark:text-slate-400 hover:text-slate-200"><X className="w-4 h-4" /></button>
             </div>
-            {cargandoOrden && <div className="text-slate-400 text-sm flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando...</div>}
+            {cargandoOrden && <div className="text-slate-600 dark:text-slate-400 text-sm flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando...</div>}
             <div className="space-y-2">
               {opciones.map(o => (
-                <button key={o.tipo + o.id} onClick={() => o.tipo === 'Proforma' ? cargarProforma(o.id) : cargarOrden(o.id)} className="w-full text-left px-3 py-2 bg-slate-800 border border-slate-700 rounded hover:bg-slate-700">
-                  <div className="text-xs text-slate-400">{o.tipo}</div>
+                <button key={o.tipo + o.id} onClick={() => o.tipo === 'Proforma' ? cargarProforma(o.id) : cargarOrden(o.id)} className="w-full text-left px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-700">
+                  <div className="text-xs text-slate-600 dark:text-slate-400">{o.tipo}</div>
                   <div className="text-sm">{o.titulo}</div>
-                  {o.cliente && <div className="text-xs text-slate-400">{o.cliente}</div>}
+                  {o.cliente && <div className="text-xs text-slate-600 dark:text-slate-400">{o.cliente}</div>}
                 </button>
               ))}
-              {opciones.length === 0 && !cargandoOrden && <div className="text-slate-400 text-sm">No hay proformas aprobadas ni órdenes terminadas.</div>}
+              {opciones.length === 0 && !cargandoOrden && <div className="text-slate-600 dark:text-slate-400 text-sm">No hay proformas aprobadas ni órdenes terminadas.</div>}
             </div>
           </div>
         </div>
@@ -814,24 +949,24 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
       )}
 
       {mostrarRegistroCliente && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
-          <div className="rounded-xl border border-slate-700 bg-slate-900 shadow-2xl w-full max-w-md p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-50 dark:bg-slate-950/80 p-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl w-full max-w-md p-5">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-blue-400" /> Registrar Cliente
+                <UserPlus className="w-4 h-4 text-sky-700 dark:text-sky-400" /> Registrar Cliente
               </h3>
-              <button onClick={() => setMostrarRegistroCliente(false)} className="text-slate-400 hover:text-slate-200"><X className="w-4 h-4" /></button>
+              <button onClick={() => setMostrarRegistroCliente(false)} className="text-slate-600 dark:text-slate-400 hover:text-slate-200"><X className="w-4 h-4" /></button>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
-              El cliente <span className="text-slate-200 font-mono">{registroCliente.numeroIdentificacion}</span> no existe. Complete los datos para registrarlo.
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
+              El cliente <span className="text-slate-900 dark:text-white font-mono">{registroCliente.numeroIdentificacion}</span> no existe. Complete los datos para registrarlo.
             </p>
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Tipo de identificación</label>
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Tipo de identificación</label>
                 <select
                   value={registroCliente.tipoIdentificacion}
                   onChange={(e) => setRegistroCliente({ ...registroCliente, tipoIdentificacion: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm"
+                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm"
                 >
                   <option value="05">Cédula (05)</option>
                   <option value="04">RUC (04)</option>
@@ -839,56 +974,58 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
                 </select>
               </div>
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Cédula / RUC</label>
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Cédula / RUC</label>
                 <input
                   value={registroCliente.numeroIdentificacion}
                   onChange={(e) => setRegistroCliente({ ...registroCliente, numeroIdentificacion: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm font-mono"
+                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm font-mono"
                   placeholder="9999999999999"
                   autoFocus
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Nombres y Apellidos / Razón Social</label>
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Nombres y Apellidos / Razón Social</label>
                 <input
                   value={registroCliente.nombre}
                   onChange={(e) => setRegistroCliente({ ...registroCliente, nombre: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm"
+                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm"
                   placeholder="Juan Pérez"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Teléfono</label>
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Teléfono</label>
                 <input
                   value={registroCliente.telefono}
                   onChange={(e) => setRegistroCliente({ ...registroCliente, telefono: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm"
+                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm"
                   placeholder="0999999999"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Email</label>
-                <input
-                  value={registroCliente.email}
-                  onChange={(e) => setRegistroCliente({ ...registroCliente, email: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm"
-                  placeholder="cliente@correo.com"
-                />
-                <Mail className="w-3 h-3 text-slate-500" />
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Email</label>
+                <div className="relative">
+                  <input
+                    value={registroCliente.email}
+                    onChange={(e) => setRegistroCliente({ ...registroCliente, email: e.target.value })}
+                    className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm pr-8"
+                    placeholder="cliente@correo.com"
+                  />
+                  <Mail className="w-3 h-3 text-slate-500 absolute right-3 top-3" />
+                </div>
               </div>
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Dirección</label>
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Dirección</label>
                 <input
                   value={registroCliente.direccion}
                   onChange={(e) => setRegistroCliente({ ...registroCliente, direccion: e.target.value })}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm"
+                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm"
                   placeholder="Av. Siempre Viva 123"
                 />
               </div>
               <div className="flex gap-2 pt-2">
                 <button
                   onClick={() => setMostrarRegistroCliente(false)}
-                  className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded text-slate-400 hover:bg-slate-700 hover:text-slate-200 transition-colors text-sm"
+                  className="flex-1 px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-600 dark:text-slate-400 hover:bg-slate-700 hover:text-slate-200 transition-colors text-sm"
                 >
                   Cancelar
                 </button>
@@ -911,21 +1048,21 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
       )}
 
       {mostrarModalManualTransferencia && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
-          <div className="rounded-xl border border-slate-700 bg-slate-900 shadow-2xl w-full max-w-md p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-50 dark:bg-slate-950/80 p-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl w-full max-w-md p-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold flex items-center gap-2">
                 <Mail className="w-4 h-4 text-indigo-400" /> Ingreso Manual de Transferencia
               </h3>
-              <button onClick={() => setMostrarModalManualTransferencia(false)} className="text-slate-400 hover:text-slate-200"><X className="w-4 h-4" /></button>
+              <button onClick={() => setMostrarModalManualTransferencia(false)} className="text-slate-600 dark:text-slate-400 hover:text-slate-200"><X className="w-4 h-4" /></button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Banco Origen</label>
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Banco Origen</label>
                 <select
                   value={manualBanco}
                   onChange={(e) => setManualBanco(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm"
+                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm"
                 >
                   <option value="">Selecciona un banco...</option>
                   <option value="Banco Pichincha">Banco Pichincha</option>
@@ -939,27 +1076,27 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
               </div>
               {manualBanco === 'Otro' && (
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Especifica el banco</label>
+                  <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Especifica el banco</label>
                   <input
                     value={manualBancoOtro}
                     onChange={(e) => setManualBancoOtro(e.target.value)}
                     placeholder="Ej. Banco Internacional"
-                    className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm"
+                    className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm"
                   />
                 </div>
               )}
               <div>
-                <label className="text-xs text-slate-400 block mb-1">N° de Comprobante / Referencia</label>
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">N° de Comprobante / Referencia</label>
                 <input
                   type="text"
                   placeholder="Ej. 122566589"
                   value={manualComprobante}
                   onChange={(e) => setManualComprobante(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm font-mono"
+                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm font-mono"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Monto de la Transferencia ($)</label>
+                <label className="text-xs text-slate-600 dark:text-slate-400 block mb-1">Monto de la Transferencia ($)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -967,13 +1104,13 @@ const excedeLimiteCF = esConsumidorFinal && total > LIMITE_CF;
                   placeholder="Ej. 402.26"
                   value={manualMonto}
                   onChange={(e) => setManualMonto(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm font-mono text-right"
+                  className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm font-mono text-right"
                 />
               </div>
               <div className="flex gap-2 pt-2">
                 <button
                   onClick={() => setMostrarModalManualTransferencia(false)}
-                  className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded text-slate-400 hover:bg-slate-700 hover:text-slate-200 transition-colors text-sm"
+                  className="flex-1 px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-600 dark:text-slate-400 hover:bg-slate-700 hover:text-slate-200 transition-colors text-sm"
                 >
                   Cancelar
                 </button>

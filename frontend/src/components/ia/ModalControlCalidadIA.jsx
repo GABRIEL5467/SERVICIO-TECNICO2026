@@ -43,13 +43,13 @@ export default function ModalControlCalidadIA({ isOpen, orden, onConfirm, onCanc
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-amber-400" />
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400" />
             Control de Calidad - Riesgo de Garantia
           </h2>
-          <button onClick={onCancel} className="text-slate-400 hover:text-white">
+          <button onClick={onCancel} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -57,7 +57,7 @@ export default function ModalControlCalidadIA({ isOpen, orden, onConfirm, onCanc
         {loading && (
           <div className="flex flex-col items-center gap-3 py-10">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
-            <p className="text-sm text-slate-300">Analizando riesgos de garantia y generando pruebas finales...</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300">Analizando riesgos de garantia y generando pruebas finales...</p>
           </div>
         )}
 
@@ -73,11 +73,11 @@ export default function ModalControlCalidadIA({ isOpen, orden, onConfirm, onCanc
               {data.nivelRiesgoGarantia === 'ALTO' ? <ShieldAlert className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
               Riesgo {data.nivelRiesgoGarantia}
             </div>
-            <p className="text-sm text-slate-300 mb-4">{data.advertenciaPrincipal}</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">{data.advertenciaPrincipal}</p>
 
             <div className="space-y-3">
               {(data.checklistVerificacion || []).map((it) => (
-                <label key={it.id} className="flex items-start gap-3 p-3 rounded-lg border border-slate-800 bg-slate-950 cursor-pointer hover:border-slate-700">
+                <label key={it.id} className="flex items-start gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-slate-700">
                   <input
                     type="checkbox"
                     checked={!!checked[it.id]}
@@ -85,8 +85,8 @@ export default function ModalControlCalidadIA({ isOpen, orden, onConfirm, onCanc
                     className="mt-1"
                   />
                   <div>
-                    <p className="text-sm font-semibold text-white">{it.puntoControl}</p>
-                    <p className="text-xs text-slate-400 mt-1">{it.motivoTecnico}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{it.puntoControl}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{it.motivoTecnico}</p>
                   </div>
                 </label>
               ))}

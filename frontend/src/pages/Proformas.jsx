@@ -6,7 +6,7 @@ import PdfViewerModal from '../components/proformas/PdfViewerModal';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Button, Input, Label, Select } from '../components/ui';
-import { Truck, Plus, FileText, CheckCircle, Save, AlertCircle, Trash2, CreditCard, X, Download, Share2, Mail, Eye, Edit3, DollarSign, Percent, RefreshCw } from 'lucide-react';
+import { Truck, Plus, FileText, CheckCircle, Save, AlertCircle, Trash2, CreditCard, X, Download, Share2, Mail, Eye, Edit3, DollarSign, Percent, RefreshCw, Clock } from 'lucide-react';
 import { recalcularDesdeCostoOMargen, recalcularDesdePrecioSinIva, recalcularDesdePrecioConIva, formatear2, formatear4, parseNumero, obtenerColorMargen, obtenerEtiquetaMargen } from '../utils/finanzasErp';
 
 const tipoLabels = { MANO_DE_OBRA: 'Mano de Obra', REPUESTO: 'Repuesto' };
@@ -43,6 +43,8 @@ export default function Proformas() {
   const [resultadosRepuesto, setResultadosRepuesto] = useState([]);
   const [mostrarResultados, setMostrarResultados] = useState(false);
   const [repuestoSeleccionado, setRepuestoSeleccionado] = useState(null);
+  const [filtroProforma, setFiltroProforma] = useState('TODAS');
+  const [busquedaProformas, setBusquedaProformas] = useState('');
 
   const puedeCrear = user.rol === 'ADMIN' || user.rol === 'RECEPCION';
 
@@ -308,12 +310,31 @@ export default function Proformas() {
     return fecha.slice(0, 16).replace('T', ' ');
   };
 
+  const irAConstructor = () => {
+    document.getElementById('constructor-proforma')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const proformasFiltradas = proformas.filter((p) => {
+    if (filtroProforma === 'PENDIENTES' && p.estado !== 'ENVIADA') return false;
+    if (filtroProforma === 'APROBADAS' && p.estado !== 'APROBADA') return false;
+    if (filtroProforma === 'RECHAZADAS' && p.estado !== 'RECHAZADA') return false;
+    const q = busquedaProformas.trim().toLowerCase();
+    if (!q) return true;
+    const cliente = `${p.cliente || p.clienteNombre || p.clienteNombreCompleto || ''}`.toLowerCase();
+    const numero = `${p.numero || ''} #${p.ordenId ?? ''}`.toLowerCase();
+    return cliente.includes(q) || numero.includes(q);
+  });
+
+  const totalCotizado = proformas
+    .filter((p) => p.estado !== 'RECHAZADA')
+    .reduce((sum, p) => sum + (parseFloat(p.total) || 0), 0);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center animate-pulse">
-            <FileText className="w-5 h-5 text-white" />
+            <FileText className="w-5 h-5 text-slate-900 dark:text-white" />
           </div>
           <p className="text-sm text-muted-foreground font-medium">Cargando proformas...</p>
         </div>
@@ -324,46 +345,69 @@ export default function Proformas() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto pt-3 px-5 pb-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-3 mb-2 md:mb-0">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
-              <FileText className="w-5 h-5 text-white" />
-            </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm mb-5">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">Proformas / Cotizaciones</h1>
-              <p className="text-sm text-muted-foreground">Crear y gestionar cotizaciones de servicio</p>
+              <span className="inline-flex items-center rounded-full border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 text-[10px] font-bold tracking-wider text-blue-700 dark:text-blue-300">
+                COTIZACIONES Y PRESUPUESTOS
+              </span>
+              <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Proformas / Cotizaciones</h1>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Presupuestos técnicos y comerciales listos para aprobar y convertir en Orden de Servicio o Factura.
+              </p>
             </div>
-          </div>
-          <div className="flex items-center gap-3 w-full md:w-auto">
-            {puedeCrear && (
-              <Button onClick={() => { }} className="shadow-lg">
-                <Plus className="w-4 h-4" />
-                Nueva Proforma
-              </Button>
-            )}
+            <div className="flex items-center gap-3 w-full md:w-auto">
+              {puedeCrear && (
+                <button
+                  type="button"
+                  onClick={irAConstructor}
+                  className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg shadow-blue-950/25 transition-colors whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" />
+                  + Nueva Proforma
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
-          <div className="relative overflow-hidden rounded-2xl p-6 border-transparent bg-gradient-to-br from-primary to-primary/70 text-white shadow-xl">
-            <div className="absolute right-4 top-4 opacity-20">📋</div>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1 text-white/90">Total Proformas</p>
-            <p className="text-3xl font-bold text-white">{proformas.length}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm border-t-4 border-t-blue-500">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Proformas</span>
+              <FileText className="h-4 w-4 shrink-0 text-blue-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{proformas.length}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Cotizaciones totales</div>
           </div>
-          <div className="relative overflow-hidden rounded-2xl p-6 border-transparent bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-xl">
-            <div className="absolute right-4 top-4 opacity-20">✅</div>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1 text-white/90">Aprobadas</p>
-            <p className="text-3xl font-bold text-white">{proformas.filter((p) => p.estado === 'APROBADA').length}</p>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm border-t-4 border-t-amber-500">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pendientes de Aprobación</span>
+              <Clock className="h-4 w-4 shrink-0 text-amber-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{proformas.filter((p) => p.estado === 'ENVIADA').length}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">En espera de respuesta del cliente</div>
           </div>
-          <div className="relative overflow-hidden rounded-2xl p-6 border-transparent bg-gradient-to-br from-rose-500 to-rose-600 text-white shadow-xl">
-            <div className="absolute right-4 top-4 opacity-20">❌</div>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1 text-white/90">Rechazadas</p>
-            <p className="text-3xl font-bold text-white">{proformas.filter((p) => p.estado === 'RECHAZADA').length}</p>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm border-t-4 border-t-emerald-500">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aprobadas / Convertidas</span>
+              <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{proformas.filter((p) => p.estado === 'APROBADA').length}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Cotizaciones aceptadas</div>
+          </div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm border-t-4 border-t-indigo-500">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monto Total Cotizado</span>
+              <DollarSign className="h-4 w-4 shrink-0 text-indigo-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">${totalCotizado.toFixed(2)}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Suma de proformas activas</div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7" id="constructor-proforma">
             <Card className="relative overflow-hidden border border-input shadow-sm">
               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -mt-12 -mr-12" />
               <CardHeader className="bg-[#1e293b] border-b border-[#334155] rounded-t-xl">
@@ -476,25 +520,25 @@ export default function Proformas() {
                     </div>
                   </div>
                   {form.tipo === 'REPUESTO' && (
-                    <div className="md:col-span-2 rounded-xl border border-slate-700 bg-slate-950/40 p-3 mt-3">
+                    <div className="md:col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/40 p-3 mt-3">
                       <div className="flex items-center gap-2 mb-2">
-                        <DollarSign className="w-4 h-4 text-emerald-400" />
-                        <h4 className="text-xs font-bold text-slate-100 uppercase tracking-wiser">Calculo Financiero (Repuesto)</h4>
+                        <DollarSign className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                        <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wiser">Calculo Financiero (Repuesto)</h4>
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                          <Label className="text-[10px] uppercase tracking-wider text-blue-400">Margen Real % (Sobre Venta)</Label>
+                          <Label className="text-[10px] uppercase tracking-wider text-sky-700 dark:text-sky-400">Margen Real % (Sobre Venta)</Label>
                           <Input
                             type="number"
                             step="0.01"
                             value={form.margen}
                             onChange={(e) => handleCambiarMargenProforma(e.target.value)}
-                            className="w-full text-xs bg-slate-800 border border-blue-500/30 rounded px-2 py-1 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full text-xs bg-slate-100 dark:bg-slate-800 border border-blue-500/30 rounded px-2 py-1 focus:ring-blue-500 focus:border-blue-500"
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-[10px] uppercase tracking-wider text-slate-400">Recargo / Markup % (Costo)</Label>
-                          <span className="text-xs font-mono text-slate-400 bg-slate-800 px-2 py-1 rounded">{calculoDetalle.recargoCostoPct}%</span>
+                          <Label className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">Recargo / Markup % (Costo)</Label>
+                          <span className="text-xs font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">{calculoDetalle.recargoCostoPct}%</span>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3">
@@ -505,11 +549,11 @@ export default function Proformas() {
                             step="0.01"
                             value={form.precioVentaSinIva}
                             onChange={(e) => handleCambiarPrecioSinIvaProforma(e.target.value)}
-                            className="w-full text-xs bg-slate-800 border border-purple-500/30 rounded px-2 py-1 focus:ring-purple-500 focus:border-purple-500"
+                            className="w-full text-xs bg-slate-100 dark:bg-slate-800 border border-purple-500/30 rounded px-2 py-1 focus:ring-purple-500 focus:border-purple-500"
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-[10px] uppercase tracking-wider text-emerald-400">PVP Con IVA 15%</Label>
+                          <Label className="text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">PVP Con IVA 15%</Label>
                           <Input
                             type="number"
                             step="0.01"
@@ -519,10 +563,10 @@ export default function Proformas() {
                           />
                         </div>
                       </div>
-                      <div className="rounded-lg border border-slate-700 bg-slate-900 p-2 mt-2">
+                      <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 mt-2">
                         <div className="flex justify-between text-xs">
-                          <span className="text-slate-400">Utilidad Neta / Unidad</span>
-                          <span className="text-emerald-400 font-mono">+${calculoDetalle.utilidadUsd}</span>
+                          <span className="text-slate-600 dark:text-slate-400">Utilidad Neta / Unidad</span>
+                          <span className="text-emerald-700 dark:text-emerald-400 font-mono">+${calculoDetalle.utilidadUsd}</span>
                         </div>
                         <div className="flex items-center gap-2 text-xs mt-1">
                           <span className={`font-semibold ${obtenerColorMargen(parseNumero(form.margen))}`}>
@@ -614,8 +658,38 @@ export default function Proformas() {
                 <CardDescription className="text-[#94a3b8]/90">Listado de cotizaciones</CardDescription>
               </CardHeader>
               <CardContent className="pt-0 p-0">
+                <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {[
+                      { key: 'TODAS', label: 'Todas' },
+                      { key: 'PENDIENTES', label: 'Pendientes' },
+                      { key: 'APROBADAS', label: 'Aprobadas' },
+                      { key: 'RECHAZADAS', label: 'Rechazadas' },
+                    ].map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => setFiltroProforma(f.key)}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                          filtroProforma === f.key
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Buscar por cliente o N° de proforma..."
+                    value={busquedaProformas}
+                    onChange={(e) => setBusquedaProformas(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  />
+                </div>
                 <div className="space-y-3">
-                  {proformas.map((p) => (
+                  {proformasFiltradas.map((p) => (
                     <div key={p.id} className={`p-5 rounded-xl border border-l-4 ${estadoAccent[p.estado] || 'border-l-slate-300'} border-input bg-card hover:bg-muted/50 transition-all`}>
                       <div className="flex justify-between items-start mb-3">
                         <div>
@@ -662,23 +736,44 @@ export default function Proformas() {
                       </div>
                     </div>
                   ))}
-                  {proformas.length === 0 && (
-                    <div className="mt-8 rounded-2xl border border-dashed border-input bg-primary/5 p-16 text-center">
-                      <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-                        <Plus className="w-10 h-10 text-primary" />
+                  {proformas.length === 0 ? (
+                    <div className="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/40 p-10 text-center">
+                      <div className="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-6">
+                        <span className="text-3xl">📋</span>
                       </div>
-                      <h3 className="text-xl font-bold text-foreground mb-2">Sin proformas registradas</h3>
-                      <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
-                        No hay cotizaciones creadas. Crea la primera para comenzar a generar propuestas de servicio.
+                      <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No hay proformas registradas</h3>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto">
+                        Crea la primera cotización para comenzar a generar propuestas de servicio.
                       </p>
                       {puedeCrear && (
-                        <Button className="shadow-lg">
+                        <button
+                          type="button"
+                          onClick={irAConstructor}
+                          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold px-4 py-2.5 shadow-lg shadow-blue-950/25 transition-colors"
+                        >
                           <Plus className="w-4 h-4" />
-                          Crear Primera Proforma
-                        </Button>
+                          + Crear Primera Proforma
+                        </button>
                       )}
                     </div>
-                  )}
+                  ) : proformasFiltradas.length === 0 ? (
+                    <div className="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/40 p-10 text-center">
+                      <div className="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-6">
+                        <span className="text-3xl">🔍</span>
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Sin resultados</h3>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto">
+                        No se encontraron proformas con el filtro o búsqueda actual.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => { setFiltroProforma('TODAS'); setBusquedaProformas(''); }}
+                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      >
+                        Limpiar filtros
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </CardContent>
             </Card>

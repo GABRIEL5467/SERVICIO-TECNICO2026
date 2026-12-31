@@ -1,20 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, FileText, DollarSign, Ban } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { notasCreditoAPI, facturaAPI } from '../../services/api';
 
 export default function NotasCreditoPage() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const bg = isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
-  const panel = isDark ? 'bg-slate-800 text-slate-100 border-slate-700' : 'bg-white text-slate-900 border-slate-200';
-  const input = isDark ? 'bg-slate-900 border-slate-600 text-slate-100 focus:ring-emerald-500 focus:border-emerald-500' : 'bg-white border-slate-300 text-slate-900 focus:ring-emerald-500 focus:border-emerald-500';
+  const bg = isDark ? 'bg-slate-50 dark:bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
+  const panel = isDark ? 'bg-slate-100 dark:bg-slate-800 text-slate-100 border-slate-200 dark:border-slate-700' : 'bg-white text-slate-900 border-slate-200';
+  const input = isDark ? 'bg-white dark:bg-slate-900 border-slate-600 text-slate-100 focus:ring-emerald-500 focus:border-emerald-500' : 'bg-white border-slate-300 text-slate-900 focus:ring-emerald-500 focus:border-emerald-500';
   const btnSecondary = isDark ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-900';
-  const tableHead = isDark ? 'bg-slate-800/50 text-slate-400' : 'bg-slate-100 text-slate-500';
-  const row = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
-  const textMuted = isDark ? 'text-slate-400' : 'text-slate-500';
+  const tableHead = isDark ? 'bg-slate-100/50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400' : 'bg-slate-100 text-slate-500';
+  const row = isDark ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800' : 'bg-white border-slate-200';
+  const textMuted = isDark ? 'text-slate-600 dark:text-slate-400' : 'text-slate-500';
   const modalBackdrop = isDark ? 'bg-black/60' : 'bg-black/40';
-  const modalPanel = isDark ? 'bg-slate-900 text-slate-100 border-slate-700/80' : 'bg-white text-slate-900 border-slate-200';
+  const modalPanel = isDark ? 'bg-white dark:bg-slate-900 text-slate-100 border-slate-200 dark:border-slate-700/80' : 'bg-white text-slate-900 border-slate-200';
 
   const [notas, setNotas] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -23,6 +24,8 @@ export default function NotasCreditoPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [emitLoading, setEmitLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(null);
+  const [buscar, setBuscar] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('TODAS');
 
   const [form, setForm] = useState({
     facturaId: '',
@@ -49,7 +52,7 @@ export default function NotasCreditoPage() {
       const res = await notasCreditoAPI.listar();
       setNotas(res.data || []);
     } catch (e) {
-      setError('Error cargando notas de crédito');
+      setError(e.response?.data?.message || JSON.stringify(e.response?.data) || e.message || 'Error cargando notas de crédito');
     } finally { setLoading(false); }
   };
 
@@ -79,6 +82,22 @@ export default function NotasCreditoPage() {
     if (v && typeof v === 'object') return v.numeroFactura || v.numeroFacturaCompleto || '—';
     return n.numeroFacturaModificada || n.facturaNumero || '—';
   };
+
+  const notasActivas = notas.filter((n) => n.estado !== 'ANULADA');
+  const notasAnuladas = notas.filter((n) => n.estado === 'ANULADA');
+  const montoAcreditado = notasActivas.reduce((acc, n) => acc + (parseFloat(n.total) || 0), 0);
+
+  const notasFiltradas = notas.filter((n) => {
+    if (filtroEstado === 'ACTIVAS' && n.estado === 'ANULADA') return false;
+    if (filtroEstado === 'ANULADAS' && n.estado !== 'ANULADA') return false;
+    const q = buscar.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      `${n.numeroFormateado || n.numeroNotaCredito || ''}`.toLowerCase().includes(q) ||
+      `${facturaLabel(n)}`.toLowerCase().includes(q) ||
+      `${n.motivo || ''}`.toLowerCase().includes(q)
+    );
+  });
 
   const recalcular = (items) => {
     let s15 = 0, s0 = 0, iv15 = 0, tot = 0;
@@ -146,7 +165,7 @@ export default function NotasCreditoPage() {
         items,
       }));
     } catch (e) {
-      setError('Error cargando detalle de la factura');
+      setError(e.response?.data?.message || JSON.stringify(e.response?.data) || e.message || 'Error cargando detalle de la factura');
     }
   };
 
@@ -276,14 +295,60 @@ export default function NotasCreditoPage() {
   return (
     <div className={`min-h-screen ${bg} p-4 md:p-6`}>
       <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">Notas de Crédito Electrónicas (SRI tipo 04)</h1>
-            <p className={`${textMuted} text-xs`}>Emisión, listado, descarga de PDF (estilo RIDE) y anulación de notas de crédito.</p>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm mb-5">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center rounded-full border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 text-[10px] font-bold tracking-wider text-emerald-700 dark:text-emerald-300">
+                COMPROBANTES ELECTRÓNICOS · SRI TIPO 04
+              </span>
+              <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Notas de Crédito Electrónicas</h1>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Devoluciones, descuentos posteriores a la venta, reversión contable y descarga de RIDE PDF.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/facturas"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              >
+                📄 Ver Facturas
+              </Link>
+              <button
+                onClick={abrirEmision}
+                className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-950/25 transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                + Emitir Nota de Crédito
+              </button>
+            </div>
           </div>
-          <button onClick={abrirEmision} disabled={emitLoading} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-950/30 transition-all active:scale-[0.98]">
-            {emitLoading ? 'Procesando...' : (<><Plus className="w-4 h-4" /> Emitir Nota de Crédito</>)}
-          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-500 bg-white dark:bg-slate-900 p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Notas de Crédito Emitidas</span>
+              <FileText className="h-4 w-4 shrink-0 text-emerald-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{notasActivas.length}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Comprobantes activos</div>
+          </div>
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-amber-500 bg-white dark:bg-slate-900 p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monto Total Acreditado</span>
+              <DollarSign className="h-4 w-4 shrink-0 text-amber-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">${montoAcreditado.toFixed(2)}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Suma de notas activas</div>
+          </div>
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-rose-500 bg-white dark:bg-slate-900 p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Comprobantes Anulados</span>
+              <Ban className="h-4 w-4 shrink-0 text-rose-500" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{notasAnuladas.length}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Notas de crédito anuladas</div>
+          </div>
         </div>
 
         {error && (
@@ -294,6 +359,36 @@ export default function NotasCreditoPage() {
         )}
 
         <div className={`${panel} border rounded-xl p-5`}>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
+            <input
+              type="text"
+              placeholder="Buscar por N° Nota de Crédito, Factura o Motivo..."
+              value={buscar}
+              onChange={(e) => setBuscar(e.target.value)}
+              className="w-full sm:flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+            />
+            <div className="flex shrink-0 gap-1">
+              {[
+                { key: 'TODAS', label: 'Todas' },
+                { key: 'ACTIVAS', label: 'Activas' },
+                { key: 'ANULADAS', label: 'Anuladas' },
+              ].map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFiltroEstado(f.key)}
+                  className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors whitespace-nowrap ${
+                    filtroEstado === f.key
+                      ? 'border-emerald-500 bg-emerald-600 text-white'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -311,14 +406,51 @@ export default function NotasCreditoPage() {
                 {loading ? (
                   <tr><td colSpan="7" className="p-4 text-center"><span className={textMuted}>Cargando...</span></td></tr>
                 ) : notas.length === 0 ? (
-                  <tr><td colSpan="7" className="p-4 text-center"><span className={textMuted}>No hay notas de crédito registradas.</span></td></tr>
+                  <tr>
+                    <td colSpan="7" className="p-0">
+                      <div className="p-8 sm:p-12 text-center">
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-3xl">🧾</div>
+                        <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">No hay notas de crédito registradas</h3>
+                        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
+                          Cuando emitas una devolución o descuento sobre una factura autorizada, aparecerá aquí
+                        </p>
+                        <button
+                          type="button"
+                          onClick={abrirEmision}
+                          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+                        >
+                          <Plus className="w-4 h-4" />
+                          + Emitir primera Nota de Crédito
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ) : notasFiltradas.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="p-0">
+                      <div className="p-8 sm:p-12 text-center">
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-3xl">🔍</div>
+                        <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">Sin resultados</h3>
+                        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
+                          No se encontraron notas de crédito con el buscador o filtro actual.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => { setBuscar(''); setFiltroEstado('TODAS'); }}
+                          className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          Limpiar filtros
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
                 ) : (
-                  notas.map(n => (
+                  notasFiltradas.map(n => (
                     <tr key={n.id} className={row}>
-                      <td className="p-2 font-mono">{n.numeroFormateado || n.numeroNotaCredito}</td>
+                      <td className="p-2 font-mono text-slate-800 dark:text-slate-100">{n.numeroFormateado || n.numeroNotaCredito}</td>
                       <td className="p-2 text-xs whitespace-nowrap">{fmtFecha(n.fechaEmision)}</td>
-                      <td className="p-2"><span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">{facturaLabel(n)}</span></td>
-                      <td className="p-2">{n.motivo}</td>
+                      <td className="p-2 text-slate-800 dark:text-slate-100"><span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">{facturaLabel(n)}</span></td>
+                      <td className="p-2 text-slate-800 dark:text-slate-100">{n.motivo}</td>
                       <td className="p-2 text-right font-mono">${fmtMoneda(n.total)}</td>
                       <td className="p-2 text-center">
                         {n.estado === 'AUTORIZADA' ? (
@@ -333,7 +465,7 @@ export default function NotasCreditoPage() {
                           </span>
                         )}
                       </td>
-                      <td className="p-2">
+                      <td className="p-2 text-slate-800 dark:text-slate-100">
                         <div className="inline-flex items-center justify-end gap-2">
                           <button onClick={() => descargarPdf(n.id)} disabled={pdfLoading === n.id} title="PDF RIDE" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/70 dark:hover:bg-sky-900/60 transition-colors disabled:opacity-50 disabled:pointer-events-none">
                             {pdfLoading === n.id ? '...' : '🖨️ PDF RIDE'}
@@ -361,7 +493,7 @@ export default function NotasCreditoPage() {
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300">
                       COMPROBANTE ELECTRÓNICO SRI · CÓDIGO 04
                     </span>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-1">Emitir Nota de Crédito</h2>
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-slate-900 dark:text-white mt-1">Emitir Nota de Crédito</h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Seleccione la factura autorizada a modificar y confirme los bienes/servicios e IMEIs que reingresan.</p>
                   </div>
                   <button onClick={cerrarModal} className={`${btnSecondary} p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-700`}>
@@ -373,7 +505,7 @@ export default function NotasCreditoPage() {
               <div className="p-5 overflow-y-auto max-h-[70vh]">
                 {/* ① Documento que se modifica */}
                 <div className="mb-6">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-1">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-900 dark:text-white mb-3 flex items-center gap-1">
                     <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 px-1.5 py-0.5 rounded text-[10px]">①</span>
                     Documento que se modifica
                   </h3>
@@ -429,7 +561,7 @@ export default function NotasCreditoPage() {
 
                 {/* ② Detalle de ítems */}
                 <div className="mb-6">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-1">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-900 dark:text-white mb-3 flex items-center gap-1">
                     <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 px-1.5 py-0.5 rounded text-[10px]">②</span>
                     Detalle de ítems e IMEIs a devolver
                   </h3>
@@ -492,12 +624,12 @@ export default function NotasCreditoPage() {
                       <span className="font-medium text-right">${fmtMoneda(form.valorIva15)}</span>
                     </div>
                   </div>
-                  <div className="md:w-80 ml-auto mt-2 md:mt-0 bg-slate-900 text-white rounded-xl px-4 py-3 flex justify-between items-center font-bold">
+                  <div className="md:w-80 ml-auto mt-2 md:mt-0 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl px-4 py-3 flex justify-between items-center font-bold">
                     <span>Total Nota de Crédito</span>
                     <span className="text-lg">{'$' + fmtMoneda(form.total)}</span>
                   </div>
                 </div>
-                <div className="flex items-center justify-end gap-3 pt-4 mt-4 border-t border-slate-700">
+                <div className="flex items-center justify-end gap-3 pt-4 mt-4 border-t border-slate-200 dark:border-slate-700">
                   <button
                     type="button"
                     onClick={() => cerrarModal()}

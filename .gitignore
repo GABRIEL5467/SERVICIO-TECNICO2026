@@ -47,6 +47,8 @@ desktop.ini
 .env
 .env.*
 !.env.example
+application-local.properties
+**/application-local.properties
 secrets.yml
 *.key
 *.pem

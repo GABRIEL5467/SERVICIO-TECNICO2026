@@ -43,7 +43,7 @@ export default function CopilotoGarantiaModal({ isOpen, onClose, numeroSerieInic
   const veredictoColor = resultado?.veredictoSugerido === 'CUBRE_GARANTIA' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
     : resultado?.veredictoSugerido === 'REVISAR_FISICO' ? 'text-amber-400 bg-amber-500/10 border-amber-500/30'
     : resultado?.veredictoSugerido === 'FUERA_DE_PLAZO' ? 'text-rose-400 bg-rose-500/10 border-rose-500/30'
-    : 'text-slate-400 bg-slate-800/50 border-slate-700/50';
+    : 'text-slate-600 dark:text-slate-400 bg-slate-100/50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/50';
 
   const veredictoLabel = resultado?.veredictoSugerido === 'CUBRE_GARANTIA' ? 'Cubre Garantía'
     : resultado?.veredictoSugerido === 'REVISAR_FISICO' ? 'Revisar Físico'
@@ -56,44 +56,44 @@ export default function CopilotoGarantiaModal({ isOpen, onClose, numeroSerieInic
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-3xl mx-4 p-6 max-h-[90vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-3xl mx-4 p-6 max-h-[90vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-lg font-bold text-slate-100">🛡️ Copiloto de Garantías IMEI/Serie</h2>
+            <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">🛡️ Copiloto de Garantías IMEI/Serie</h2>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="mb-4">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Escanea o escribe un IMEI/Serie para ver su trazabilidad completa y el dictamen de cobertura de garantía (30 días calendario).
           </p>
         </div>
 
         {/* Formulario de entrada */}
-        <div className="mb-6 p-4 rounded-xl border border-slate-700 bg-slate-800/50">
+        <div className="mb-6 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/50 dark:bg-slate-800/50">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400 uppercase">IMEI / Número de Serie</label>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase">IMEI / Número de Serie</label>
               <input
                 value={numeroSerie}
                 onChange={(e) => setNumeroSerie(e.target.value)}
                 placeholder="Ej: 355905240858747"
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 font-mono focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white font-mono focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
                 spellCheck={false}
                 autoComplete="off"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400 uppercase">Falla Reclamada</label>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase">Falla Reclamada</label>
               <input
                 value={fallaReclamada}
                 onChange={(e) => setFallaReclamada(e.target.value)}
                 placeholder="Ej: No enciende, pantalla rota..."
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
               />
             </div>
             <div className="flex items-end">
@@ -102,7 +102,7 @@ export default function CopilotoGarantiaModal({ isOpen, onClose, numeroSerieInic
                 disabled={cargando || !numeroSerie.trim()}
                 className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-colors ${
                   cargando || !numeroSerie.trim()
-                    ? 'bg-slate-600 text-slate-300 cursor-not-allowed'
+                    ? 'bg-slate-600 text-slate-600 dark:text-slate-300 cursor-not-allowed'
                     : 'bg-emerald-600 hover:bg-emerald-500'
                 }`}
               >
@@ -128,9 +128,9 @@ export default function CopilotoGarantiaModal({ isOpen, onClose, numeroSerieInic
         {resultado && !resultado.encontrado && (
           <div className="mb-6 p-4 rounded-xl border border-rose-500/30 bg-rose-500/10">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="w-6 h-6 text-rose-400" />
+              <AlertTriangle className="w-6 h-6 text-rose-700 dark:text-rose-400" />
               <div>
-                <h3 className="text-sm font-bold text-rose-300">IMEI/Serie no encontrado</h3>
+                <h3 className="text-sm font-bold text-rose-700 dark:text-rose-400">IMEI/Serie no encontrado</h3>
                 <p className="text-xs text-rose-200">{resultado.numeroSerieImei} no existe en el inventario del taller.</p>
               </div>
             </div>
@@ -140,7 +140,7 @@ export default function CopilotoGarantiaModal({ isOpen, onClose, numeroSerieInic
         {resultado && resultado.encontrado && (
           <>
             {/* Veredicto */}
-            <div className="mb-6 p-4 rounded-xl border border-slate-700 bg-slate-800/50">
+            <div className="mb-6 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/50 dark:bg-slate-800/50">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <p className="text-xs text-slate-500 uppercase font-medium">Veredicto Sugerido</p>
@@ -169,10 +169,10 @@ export default function CopilotoGarantiaModal({ isOpen, onClose, numeroSerieInic
             {/* Análisis Técnico-Legal */}
             <div className="mb-6">
               <div className="flex items-center gap-2 mb-2">
-                <FileText className="w-4 h-4 text-blue-400" />
-                <h3 className="text-sm font-bold text-slate-200">Análisis Técnico-Legal</h3>
+                <FileText className="w-4 h-4 text-sky-700 dark:text-sky-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Análisis Técnico-Legal</h3>
               </div>
-              <div className="bg-slate-950 border border-slate-700 rounded-lg p-4 text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">
+              <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg p-4 text-sm text-slate-900 dark:text-white leading-relaxed whitespace-pre-wrap">
                 {resultado.analisisTecnicoLegal}
               </div>
             </div>
@@ -181,25 +181,25 @@ export default function CopilotoGarantiaModal({ isOpen, onClose, numeroSerieInic
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <List className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-sm font-bold text-slate-200">Historial de Trazabilidad</h3>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Historial de Trazabilidad</h3>
               </div>
-              <div className="bg-slate-950 border border-slate-700 rounded-lg overflow-hidden">
+              <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-900/50">
+                  <thead className="bg-white dark:bg-slate-900/50 text-slate-800 dark:text-slate-100">
                     <tr>
-                      <th className="px-3 py-2 text-left text-slate-400 w-24">Fecha</th>
-                      <th className="px-3 py-2 text-left text-slate-400 w-20">Tipo Evento</th>
-                      <th className="px-3 py-2 text-left text-slate-400">Descripción</th>
-                      <th className="px-3 py-2 text-left text-slate-400">Documento</th>
+                      <th className="px-3 py-2 text-left text-slate-600 dark:text-slate-400 w-24">Fecha</th>
+                      <th className="px-3 py-2 text-left text-slate-600 dark:text-slate-400 w-20">Tipo Evento</th>
+                      <th className="px-3 py-2 text-left text-slate-600 dark:text-slate-400">Descripción</th>
+                      <th className="px-3 py-2 text-left text-slate-600 dark:text-slate-400">Documento</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
                     {resultado.historialTrazabilidad.map((evento, i) => (
                       <tr key={i} className="hover:bg-slate-800/30 transition-colors">
-                        <td className="px-3 py-2 font-mono text-slate-300">{evento.fecha}</td>
-                        <td className="px-3 py-2 text-slate-200">{evento.tipoEvento}</td>
-                        <td className="px-3 py-2 text-slate-300">{evento.descripcion}</td>
-                        <td className="px-3 py-2 font-mono text-slate-400">{evento.documento}</td>
+                        <td className="px-3 py-2 font-mono text-slate-600 dark:text-slate-300">{evento.fecha}</td>
+                        <td className="px-3 py-2 text-slate-900 dark:text-white">{evento.tipoEvento}</td>
+                        <td className="px-3 py-2 text-slate-600 dark:text-slate-300">{evento.descripcion}</td>
+                        <td className="px-3 py-2 font-mono text-slate-600 dark:text-slate-400">{evento.documento}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -207,10 +207,10 @@ export default function CopilotoGarantiaModal({ isOpen, onClose, numeroSerieInic
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-700/50 flex justify-end">
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-700/50 flex justify-end">
               <button
                 onClick={onClose}
-                className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors rounded-lg"
+                className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors rounded-lg"
               >
                 Cerrar
               </button>

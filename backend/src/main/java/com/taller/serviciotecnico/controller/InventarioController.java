@@ -34,7 +34,7 @@ public class InventarioController {
 	}
 
 	@GetMapping("/siguiente-codigo")
-	@PreAuthorize("hasAnyRole('ADMIN','RECEPCION')")
+	@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
 	public ResponseEntity<java.util.Map<String, String>> siguienteCodigo() {
 		return ResponseEntity.ok(java.util.Map.of("siguienteCodigo", inventarioService.generarSiguienteCodigoInterno()));
 	}
@@ -46,13 +46,13 @@ public class InventarioController {
 	}
 
 	@GetMapping("/productos/{productoId}/series-disponibles")
-	@PreAuthorize("hasAnyRole('ADMIN','RECEPCION')")
+	@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
 	public ResponseEntity<List<ProductoSerieResponse>> seriesDisponibles(@PathVariable Long productoId) {
 		return ResponseEntity.ok(inventarioService.listarSeriesDisponibles(productoId));
 	}
 
 	@GetMapping("/series/buscar")
-	@PreAuthorize("hasAnyRole('ADMIN','RECEPCION')")
+	@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
 	public ResponseEntity<ProductoSerieResponse> buscarSerie(@RequestParam String codigo, @RequestParam Long productoId) {
 		return ResponseEntity.ok(inventarioService.buscarSerieDisponible(codigo, productoId));
 	}
@@ -64,21 +64,21 @@ public class InventarioController {
 	}
 
 	@PostMapping("/productos/{productoId}/series")
-	@PreAuthorize("hasAnyRole('ADMIN','RECEPCION')")
+	@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
 	public ResponseEntity<List<ProductoSerieResponse>> agregarSeries(@PathVariable Long productoId,
 			@RequestBody AgregarSeriesRequest request) {
 		return ResponseEntity.ok(inventarioService.agregarSeries(productoId, request.numerosSerie()));
 	}
 
 	@PostMapping("/ingreso-masivo-factura")
-	@PreAuthorize("hasAnyRole('ADMIN','RECEPCION')")
+	@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
 	public ResponseEntity<String> ingresoMasivoFactura(@RequestBody IngresoMasivoRequest request) {
 		inventarioService.procesarIngresoFactura(request);
 		return ResponseEntity.ok("OK");
 	}
 
 	@PostMapping("/ingresar-factura")
-	@PreAuthorize("hasAnyRole('ADMIN','RECEPCION')")
+	@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
 	public ResponseEntity<IngresoFacturaResponse> ingresarFactura(@RequestBody IngresoFacturaRequest request,
 			@AuthenticationPrincipal UserDetails userDetails) {
 		IngresoFacturaResponse response = inventarioService.procesarIngresoFactura(request);
@@ -86,7 +86,7 @@ public class InventarioController {
 	}
 
 	@GetMapping("/facturas-compra")
-	@PreAuthorize("hasAnyRole('ADMIN','RECEPCION')")
+	@PreAuthorize("hasAnyRole('ADMIN','ADMINISTRADOR','RECEPCION')")
 	public ResponseEntity<List<CompraFacturaResponse>> listarFacturasCompra() {
 		return ResponseEntity.ok(inventarioService.listarFacturasCompra());
 	}

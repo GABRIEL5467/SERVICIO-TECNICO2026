@@ -35,7 +35,7 @@ public class ComprobanteRetencion {
     @Column(name = "base_imponible_renta", precision = 14, scale = 2)
     private BigDecimal baseImponibleRenta = BigDecimal.ZERO;
 
-    @Column(name = "porcentaje_renta", length = 10)
+    @Column(name = "porcentaje_renta", length = 60)
     private String porcentajeRenta;
 
     @Column(name = "valor_renta_retenida", precision = 14, scale = 2)
@@ -44,7 +44,7 @@ public class ComprobanteRetencion {
     @Column(name = "base_imponible_iva", precision = 14, scale = 2)
     private BigDecimal baseImponibleIva = BigDecimal.ZERO;
 
-    @Column(name = "porcentaje_iva", length = 10)
+    @Column(name = "porcentaje_iva", length = 60)
     private String porcentajeIva;
 
     @Column(name = "valor_iva_retenido", precision = 14, scale = 2)

@@ -1,25 +1,58 @@
 package com.taller.serviciotecnico.service;
 
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.*;
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.Image;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.Barcode128;
+import com.lowagie.text.pdf.BaseFont;
+import com.lowagie.text.pdf.ColumnText;
+import com.lowagie.text.pdf.PdfContentByte;
+import com.lowagie.text.pdf.PdfPageEventHelper;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
 import com.taller.serviciotecnico.model.OrdenRepuesto;
 import com.taller.serviciotecnico.model.OrdenServicio;
 import com.taller.serviciotecnico.model.Proforma;
 import com.taller.serviciotecnico.model.ProformaDetalle;
-import org.springframework.stereotype.Service;
+import com.taller.serviciotecnico.pdf.PdfEstilosHelper;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.stereotype.Service;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.NumberFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 
 @Service
 public class PdfService {
 
+	private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(new Locale("es", "CO"));
+
+	private static final Color BORDE = new Color(0x33, 0x41, 0x55);
+	private static final Color GRIS = new Color(0x64, 0x74, 0x8b);
+	private static final Color NEGRO = new Color(0x0f, 0x17, 0x2a);
+	private static final Color AZUL = new Color(0x1d, 0x4e, 0xd8);
+	private static final Color HEADER = new Color(0x1e, 0x29, 0x3b);
+	private static final Color CLARO = new Color(0xf8, 0xfa, 0xfc);
+
+	private static final BaseFont FONT_NORMAL = cargarFuente("/fonts/arial.ttf");
+	private static final BaseFont FONT_BOLD = cargarFuente("/fonts/arialbd.ttf");
+	private static final BaseFont FONT_ITALIC = cargarFuente("/fonts/ariali.ttf");
+	private static final BaseFont FONT_BOLD_ITALIC = cargarFuente("/fonts/arialbi.ttf");
+
 	private static final String COMPANY_NAME = "Soporte COMSOFT";
 	private static final String COMPANY_TAGLINE = "Mantenimiento y Reparacion de Equipos Electronicos";
 	private static final String COMPANY_ADDRESS = "Amaguña - Quito, Ecuador";
@@ -27,200 +60,234 @@ public class PdfService {
 	private static final String COMPANY_EMAIL = "soportecomsoft@gmail.com";
 	private static final String COMPANY_NIT = "900.123.456-1";
 
-	private static final Color BRAND_COLOR = new Color(37, 99, 235);
-	private static final Color BRAND_DARK = new Color(30, 58, 138);
-	private static final Color BRAND_LIGHT = new Color(219, 234, 254);
-	private static final Color SLATE_50 = new Color(248, 250, 252);
-	private static final Color SLATE_100 = new Color(241, 245, 249);
-	private static final Color SLATE_200 = new Color(226, 232, 240);
-	private static final Color SLATE_500 = new Color(100, 116, 139);
-	private static final Color SLATE_700 = new Color(51, 65, 85);
-	private static final Color EMERALD_50 = new Color(232, 249, 244);
-	private static final Color AMBER_50 = new Color(255, 251, 235);
-	private static final Color ROSE_50 = new Color(255, 245, 249);
+	private final ResourceLoader resourceLoader;
 
-	private static final Font TITLE_FONT = new Font(Font.HELVETICA, 22, Font.BOLD, BRAND_DARK);
-	private static final Font SUBTITLE_FONT = new Font(Font.HELVETICA, 10, Font.NORMAL, SLATE_500);
-	private static final Font HEADER_FONT = new Font(Font.HELVETICA, 8, Font.BOLD, Color.WHITE);
-	private static final Font CELL_FONT = new Font(Font.HELVETICA, 8, Font.NORMAL, SLATE_700);
-	private static final Font CELL_BOLD_FONT = new Font(Font.HELVETICA, 8, Font.BOLD, BRAND_DARK);
-	private static final Font LABEL_FONT = new Font(Font.HELVETICA, 7.5f, Font.BOLD, SLATE_500);
-	private static final Font VALUE_FONT = new Font(Font.HELVETICA, 8, Font.NORMAL, SLATE_700);
-	private static final Font SMALL_FONT = new Font(Font.HELVETICA, 6.5f, Font.NORMAL, SLATE_500);
-	private static final Font TOTAL_LABEL_FONT = new Font(Font.HELVETICA, 9, Font.BOLD, SLATE_700);
-	private static final Font PRICING_LABEL_FONT = new Font(Font.HELVETICA, 7, Font.BOLD, SLATE_700);
-	private static final Font TOTAL_VALUE_FONT = new Font(Font.HELVETICA, 11, Font.BOLD, BRAND_DARK);
-	private static final Font FOOTER_FONT = new Font(Font.HELVETICA, 7, Font.NORMAL, SLATE_500);
-	private static final Font SECTION_FONT = new Font(Font.HELVETICA, 9, Font.BOLD, Color.WHITE);
-	private static final Font DOC_TITLE_FONT = new Font(Font.HELVETICA, 16, Font.BOLD, BRAND_COLOR);
-
-	private static Image brandImage;
-
-	static {
-		brandImage = loadBrandImage();
-	}
-
-	private static Image loadBrandImage() {
-		// 1. Intento desde classpath (recurso embebido en el JAR)
-		try {
-			Resource res = new ClassPathResource("logo.png");
-			if (res.exists()) {
-				return Image.getInstance(res.getInputStream().readAllBytes());
-			}
-		} catch (Exception ignored) {
-		}
-
-		// 2. Fallbacks por ruta de archivo (para desarrollo local)
-		String[] paths = {
-			"frontend/public/logo.png",
-			"../../frontend/public/logo.png",
-			"logo.png",
-			"frontend/public/logo.webp",
-			"../../frontend/public/logo.webp",
-			"logo.webp",
-		};
-		for (String path : paths) {
-			try {
-				File f = new File(path);
-				if (f.exists() && f.isFile()) {
-					return Image.getInstance(f.getAbsolutePath());
-				}
-			} catch (Exception ignored) {
-			}
-		}
-		return null;
+	public PdfService(ResourceLoader resourceLoader) {
+		this.resourceLoader = resourceLoader;
 	}
 
 	public byte[] generarComprobanteRecepcion(OrdenServicio orden) {
+		String clave = claveParaDocumento("ORD", orden.getId());
 		try {
-			Document document = new Document(PageSize.A4, 55, 55, 75, 75);
+			Document doc = new Document(PageSize.A4, 25, 25, 25, 25);
 			ByteArrayOutputStream baos = new ByteArrayOutputStream();
-			PdfWriter writer = PdfWriter.getInstance(document, baos);
-			writer.setPageEvent(new FooterPageEvent());
-			document.open();
+			PdfWriter writer = PdfWriter.getInstance(doc, baos);
+			writer.setPageEvent(new PiePagina(FONT_NORMAL));
+			doc.open();
 
-			addBrandHeader(document);
-			addDocumentTitle(document, "COMPROBANTE DE RECEPCION", "Orden de Servicio #" + orden.getId());
+			PdfPTable top = new PdfPTable(2);
+			top.setWidthPercentage(100);
+			top.setWidths(new float[]{48f, 52f});
+			top.setSpacingAfter(6);
 
-			addInfoBadgeRow(document, orden);
+			PdfPCell colIzq = new PdfPCell();
+			colIzq.setBorder(0);
+			colIzq.setPadding(0);
 
-			addSectionHeader(document, "DATOS DEL CLIENTE Y DEL EQUIPO");
+			PdfPTable logoBox = new PdfPTable(1);
+			logoBox.setWidthPercentage(100);
+			PdfPCell logoCell = new PdfPCell();
+			logoCell.setBorderWidth(0.5f);
+			logoCell.setBorderColor(BORDE);
+			logoCell.setPadding(6);
+			logoCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+			Image logo = cargarLogo(150, 60);
+			if (logo != null) {
+				logoCell.addElement(logo);
+			} else {
+				Paragraph monograma = new Paragraph(iniciales(COMPANY_NAME), fnt(true, false, 24, PdfEstilosHelper.PRIMARY));
+				monograma.setAlignment(Element.ALIGN_CENTER);
+				logoCell.addElement(monograma);
+				Paragraph nom = new Paragraph(COMPANY_NAME, fnt(true, false, 8, PdfEstilosHelper.DARK));
+				nom.setAlignment(Element.ALIGN_CENTER);
+				logoCell.addElement(nom);
+			}
+			logoBox.addCell(logoCell);
+			colIzq.addElement(logoBox);
 
-			// Tabla principal de 2 columnas: cliente a la izquierda, equipo a la derecha
-			PdfPTable mainInfoTable = new PdfPTable(2);
-			mainInfoTable.setWidthPercentage(100);
-			mainInfoTable.setWidths(new float[]{1, 1});
+			PdfPTable datosTaller = new PdfPTable(1);
+			datosTaller.setWidthPercentage(100);
+			datosTaller.setSpacingBefore(4);
+			PdfPCell dt = new PdfPCell();
+			dt.setBorderWidth(0.5f);
+			dt.setBorderColor(BORDE);
+			dt.setPadding(6);
+			dt.addElement(new Paragraph(COMPANY_NAME, fnt(true, false, 10, PdfEstilosHelper.DARK)));
+			dt.addElement(linea("R.U.C.: " + COMPANY_NIT, 8, PdfEstilosHelper.DARK, false));
+			dt.addElement(linea("Direccion: " + COMPANY_ADDRESS, 8, PdfEstilosHelper.DARK, false));
+			dt.addElement(linea("Tel: " + COMPANY_PHONE + " | " + COMPANY_EMAIL, 8, PdfEstilosHelper.DARK, false));
+			datosTaller.addCell(dt);
+			colIzq.addElement(datosTaller);
+			top.addCell(colIzq);
 
-			// Celda izquierda: Datos del Cliente
-			PdfPTable clienteTable = new PdfPTable(2);
-			clienteTable.setWidthPercentage(100);
-			clienteTable.setWidths(new float[]{1, 1.5f});
-			addInfoRow(clienteTable, "Nombre:", orden.getCliente() != null ? orden.getCliente() : "-");
-			addInfoRow(clienteTable, "Cedula/RUC:", orden.getClienteCedula() != null ? orden.getClienteCedula() : "-");
-			addInfoRow(clienteTable, "Telefono:", orden.getClienteTelefono() != null ? orden.getClienteTelefono() : "-");
-			addInfoRow(clienteTable, "Email:", orden.getClienteEmail() != null ? orden.getClienteEmail() : "-");
-			addInfoRow(clienteTable, "Direccion:", orden.getClienteDireccion() != null ? orden.getClienteDireccion() : "-");
+			PdfPCell colDer = new PdfPCell();
+			colDer.setBorderWidth(0.5f);
+			colDer.setBorderColor(BORDE);
+			colDer.setPadding(6);
 
-			PdfPCell clienteCell = new PdfPCell(clienteTable);
-			clienteCell.setBorder(Rectangle.NO_BORDER);
-			clienteCell.setPadding(4);
-			mainInfoTable.addCell(clienteCell);
+			Paragraph tipoDoc = new Paragraph("COMPROBANTE DE RECEPCION", fnt(true, false, 14, PdfEstilosHelper.DARK));
+			tipoDoc.setAlignment(Element.ALIGN_CENTER);
+			colDer.addElement(tipoDoc);
 
-			// Celda derecha: Datos del Equipo
-			PdfPTable equipoTable = new PdfPTable(2);
-			equipoTable.setWidthPercentage(100);
-			equipoTable.setWidths(new float[]{1, 1.5f});
-			addInfoRow(equipoTable, "Tipo de Equipo:", orden.getEquipoTipo() != null ? orden.getEquipoTipo() : "-");
-			addInfoRow(equipoTable, "Marca:", orden.getEquipoMarca() != null ? orden.getEquipoMarca() : "-");
-			addInfoRow(equipoTable, "Modelo:", orden.getEquipoModelo() != null ? orden.getEquipoModelo() : "-");
-			addInfoRow(equipoTable, "Numero de Serie:", orden.getEquipoNumeroSerie() != null ? orden.getEquipoNumeroSerie() : "-");
-			addInfoRow(equipoTable, "Accesorios Entregados:", orden.getEquipoAccesorios() != null ? orden.getEquipoAccesorios() : "-");
-			addInfoRow(equipoTable, "Estado Fisico:", orden.getEquipoEstadoFisico() != null ? orden.getEquipoEstadoFisico() : "-");
+			Paragraph num = new Paragraph("No. ORD-" + orden.getId(), fnt(true, false, 11, AZUL));
+			num.setAlignment(Element.ALIGN_CENTER);
+			colDer.addElement(num);
 
-			PdfPCell equipoCell = new PdfPCell(equipoTable);
-			equipoCell.setBorder(Rectangle.NO_BORDER);
-			equipoCell.setPadding(4);
-			mainInfoTable.addCell(equipoCell);
+			colDer.addElement(lineaCentrada("NÚMERO DE ACCESO", 7.5f));
+			Paragraph autNum = new Paragraph(clave, fnt(false, false, 7.5f, PdfEstilosHelper.DARK));
+			autNum.setAlignment(Element.ALIGN_CENTER);
+			colDer.addElement(autNum);
 
-			document.add(mainInfoTable);
+			PdfPTable amb = new PdfPTable(4);
+			amb.setWidthPercentage(100);
+			amb.setWidths(new float[]{1, 1, 1, 1});
+			amb.addCell(celdaSinBorde("AMBIENTE:", true, 7.5f, PdfEstilosHelper.DARK));
+			amb.addCell(celdaSinBorde("PRODUCCION", false, 7.5f, PdfEstilosHelper.DARK));
+			amb.addCell(celdaSinBorde("EMISION:", true, 7.5f, PdfEstilosHelper.DARK));
+			amb.addCell(celdaSinBorde("NORMAL", false, 7.5f, PdfEstilosHelper.DARK));
+			colDer.addElement(amb);
 
-			addSectionHeader(document, "DESCRIPCION DEL SERVICIO");
-			Paragraph desc = new Paragraph(orden.getDescripcion() != null ? orden.getDescripcion() : "Sin descripcion registrada.", VALUE_FONT);
-			desc.setAlignment(Element.ALIGN_JUSTIFIED);
-			PdfPTable descTable = new PdfPTable(1);
-			descTable.setWidthPercentage(100);
-			PdfPCell descCell = new PdfPCell(desc);
-			descCell.setBorderColor(SLATE_200);
-			descCell.setBackgroundColor(SLATE_50);
-			descCell.setPadding(8);
-			descCell.setBorderWidth(1);
-			descTable.addCell(descCell);
-			document.add(descTable);
+			PdfPTable claveTable = new PdfPTable(1);
+			claveTable.setWidthPercentage(100);
+			PdfPCell claveCell = new PdfPCell(new Paragraph("CLAVE DE ACCESO", fnt(true, false, 7.5f, PdfEstilosHelper.DARK)));
+			claveCell.setBorder(0);
+			claveCell.setPadding(0);
+			claveCell.setPaddingTop(4);
+			claveCell.setPaddingBottom(6f);
+			claveCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+			claveTable.addCell(claveCell);
+			colDer.addElement(claveTable);
 
-			addChecklistRecepcion(document, orden);
+			try {
+				Barcode128 barcode = new Barcode128();
+				barcode.setCodeType(Barcode128.CODE128);
+				barcode.setCode(clave);
+				barcode.setBarHeight(26f);
+				barcode.setSize(7f);
+				barcode.setFont(FONT_NORMAL);
+				barcode.setTextAlignment(Element.ALIGN_CENTER);
+				Image barcodeImg = barcode.createImageWithBarcode(writer.getDirectContent(), Color.BLACK, Color.BLACK);
+				barcodeImg.scaleToFit(250f, 40f);
+				barcodeImg.setAlignment(Element.ALIGN_CENTER);
+				colDer.addElement(barcodeImg);
+			} catch (Exception e) {
+				Paragraph fallback = new Paragraph(clave, fnt(false, false, 6.5f, PdfEstilosHelper.DARK));
+				fallback.setAlignment(Element.ALIGN_CENTER);
+				colDer.addElement(fallback);
+			}
+			top.addCell(colDer);
 
-			addSectionHeader(document, "REPUESTOS ASIGNADOS");
-			PdfPTable itemsTable = new PdfPTable(5);
-			itemsTable.setWidthPercentage(100);
-			itemsTable.setWidths(new float[]{3, 0.8f, 1.2f, 1.3f, 1.4f});
-			addHeaderCell(itemsTable, "Repuesto");
-			addHeaderCell(itemsTable, "Cant.");
-			addHeaderCell(itemsTable, "Precio Unit.");
-			addHeaderCell(itemsTable, "Subtotal");
-			addHeaderCell(itemsTable, "Observ.");
+			doc.add(top);
 
+			PdfPTable cliente = new PdfPTable(1);
+			cliente.setWidthPercentage(100);
+			cliente.setSpacingBefore(4);
+			PdfPCell cc = new PdfPCell();
+			cc.setBorderWidth(0.5f);
+			cc.setBorderColor(BORDE);
+			cc.setPadding(5);
+			cc.addElement(new Paragraph("Cliente: " + (orden.getCliente() != null ? orden.getCliente() : "-"), fnt(false, false, 9, PdfEstilosHelper.DARK)));
+			PdfPTable fila2 = new PdfPTable(3);
+			fila2.setWidthPercentage(100);
+			fila2.setWidths(new float[]{2.2f, 1.4f, 1.4f});
+			fila2.addCell(celdaSinBorde("Identificacion: " + (orden.getClienteCedula() != null ? orden.getClienteCedula() : "-"), false, 8, PdfEstilosHelper.DARK));
+			fila2.addCell(celdaSinBorde("Fecha: " + (orden.getFechaCreacion() != null ? orden.getFechaCreacion().toString() : "-"), false, 8, PdfEstilosHelper.DARK));
+			fila2.addCell(celdaSinBorde("Estado: " + (orden.getEstado() != null ? orden.getEstado().name() : "-"), false, 8, PdfEstilosHelper.DARK));
+			cc.addElement(fila2);
+			cliente.addCell(cc);
+			doc.add(cliente);
+			doc.add(espacio());
+
+			PdfPTable equipo = new PdfPTable(1);
+			equipo.setWidthPercentage(100);
+			equipo.setSpacingBefore(4);
+			PdfPCell ec = new PdfPCell();
+			ec.setBorderWidth(0.5f);
+			ec.setBorderColor(BORDE);
+			ec.setPadding(5);
+			ec.addElement(new Paragraph("Datos del Equipo", fnt(true, false, 9, PdfEstilosHelper.DARK)));
+			PdfPTable fila3 = new PdfPTable(2);
+			fila3.setWidthPercentage(100);
+			fila3.setWidths(new float[]{1.4f, 1.4f});
+			fila3.addCell(celdaSinBorde("Tipo: " + (orden.getEquipoTipo() != null ? orden.getEquipoTipo() : "-"), false, 8, PdfEstilosHelper.DARK));
+			fila3.addCell(celdaSinBorde("Marca: " + (orden.getEquipoMarca() != null ? orden.getEquipoMarca() : "-"), false, 8, PdfEstilosHelper.DARK));
+			fila3.addCell(celdaSinBorde("Modelo: " + (orden.getEquipoModelo() != null ? orden.getEquipoModelo() : "-"), false, 8, PdfEstilosHelper.DARK));
+			fila3.addCell(celdaSinBorde("Serie: " + (orden.getEquipoNumeroSerie() != null ? orden.getEquipoNumeroSerie() : "-"), false, 8, PdfEstilosHelper.DARK));
+			fila3.addCell(celdaSinBorde("Accesorios: " + (orden.getEquipoAccesorios() != null ? orden.getEquipoAccesorios() : "-"), false, 8, PdfEstilosHelper.DARK));
+			fila3.addCell(celdaSinBorde("Estado Fisico: " + (orden.getEquipoEstadoFisico() != null ? orden.getEquipoEstadoFisico() : "-"), false, 8, PdfEstilosHelper.DARK));
+			ec.addElement(fila3);
+			equipo.addCell(ec);
+			doc.add(equipo);
+			doc.add(espacio());
+
+			if (orden.getDescripcion() != null && !orden.getDescripcion().isBlank()) {
+				PdfPTable descTable = new PdfPTable(1);
+				descTable.setWidthPercentage(100);
+				descTable.setSpacingBefore(4);
+				PdfPCell dc = new PdfPCell();
+				dc.setBorderWidth(0.5f);
+				dc.setBorderColor(BORDE);
+				dc.setPadding(5);
+				dc.addElement(new Paragraph("Descripcion del Servicio", fnt(true, false, 9, PdfEstilosHelper.DARK)));
+				dc.addElement(new Paragraph(orden.getDescripcion(), fnt(false, false, 8.5f, Color.BLACK)));
+				descTable.addCell(dc);
+				doc.add(descTable);
+				doc.add(espacio());
+			}
+
+			PdfPTable tabla = new PdfPTable(5);
+			tabla.setWidthPercentage(100);
+			tabla.setWidths(new float[]{40f, 8f, 14f, 14f, 24f});
+			tabla.setSpacingBefore(4);
+
+			String[] cols = {"Descripcion", "Cant.", "Precio Unitario", "Subtotal", "Observaciones"};
+			for (String col : cols) {
+				PdfPCell hc = new PdfPCell(new Paragraph(col, fnt(true, false, 8, Color.WHITE)));
+				hc.setBackgroundColor(HEADER);
+				hc.setPadding(3);
+				hc.setBorderWidth(0.5f);
+				hc.setBorderColor(BORDE);
+				hc.setHorizontalAlignment(Element.ALIGN_CENTER);
+				tabla.addCell(hc);
+			}
 			boolean hasItems = orden.getOrdenRepuestos() != null && !orden.getOrdenRepuestos().isEmpty();
 			Double totalItems = 0.0;
 			if (hasItems) {
-				for (int i = 0; i < orden.getOrdenRepuestos().size(); i++) {
-					OrdenRepuesto or = orden.getOrdenRepuestos().get(i);
+				for (OrdenRepuesto or : orden.getOrdenRepuestos()) {
 					totalItems += or.getSubtotal();
-
-					addItemCell(itemsTable, or.getRepuesto() != null ? or.getRepuesto().getNombre() : "Repuesto", false, i);
-					addItemCell(itemsTable, String.valueOf(or.getCantidad()), true, i);
-					addItemCell(itemsTable, CURRENCY.format(or.getPrecioUnitario()), true, i);
-					addItemCell(itemsTable, CURRENCY.format(or.getSubtotal()), true, i);
-					addItemCell(itemsTable, "-", true, i);
+					tabla.addCell(celdaValor(or.getRepuesto() != null ? or.getRepuesto().getNombre() : "Repuesto", false, false));
+					tabla.addCell(celdaValor(String.valueOf(or.getCantidad()), false, true));
+					tabla.addCell(celdaValor(fmt(new BigDecimal(or.getPrecioUnitario())), false, true));
+					tabla.addCell(celdaValor(fmt(new BigDecimal(or.getSubtotal())), false, true));
+					tabla.addCell(celdaValor("-", false, false));
 				}
-				PdfPCell totalLabel = new PdfPCell(new Phrase("TOTAL REPUESTOS:", CELL_BOLD_FONT));
+				PdfPCell totalLabel = new PdfPCell(new Paragraph("TOTAL REPUESTOS:", fnt(true, false, 8, NEGRO)));
 				totalLabel.setColspan(3);
 				totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
-				totalLabel.setBackgroundColor(BRAND_LIGHT);
-				totalLabel.setBorderColor(SLATE_200);
-				totalLabel.setPadding(5);
-				itemsTable.addCell(totalLabel);
-
-				PdfPCell totalValue = new PdfPCell(new Phrase(CURRENCY.format(totalItems), TOTAL_VALUE_FONT));
+				totalLabel.setBackgroundColor(CLARO);
+				totalLabel.setBorderWidth(0.5f);
+				totalLabel.setBorderColor(BORDE);
+				totalLabel.setPadding(3);
+				tabla.addCell(totalLabel);
+				PdfPCell totalValue = new PdfPCell(new Paragraph(fmt(new BigDecimal(totalItems)), fnt(true, false, 8, NEGRO)));
 				totalValue.setColspan(2);
 				totalValue.setHorizontalAlignment(Element.ALIGN_RIGHT);
-				totalValue.setBackgroundColor(BRAND_LIGHT);
-				totalValue.setBorderColor(SLATE_200);
-				totalValue.setPadding(5);
-				itemsTable.addCell(totalValue);
+				totalValue.setBackgroundColor(CLARO);
+				totalValue.setBorderWidth(0.5f);
+				totalValue.setBorderColor(BORDE);
+				totalValue.setPadding(3);
+				tabla.addCell(totalValue);
 			} else {
-				PdfPCell empty = new PdfPCell(new Phrase("No hay repuestos asignados a esta orden", SMALL_FONT));
+				PdfPCell empty = new PdfPCell(new Paragraph("No hay repuestos asignados a esta orden", fnt(false, false, 8, GRIS)));
 				empty.setColspan(5);
 				empty.setHorizontalAlignment(Element.ALIGN_CENTER);
 				empty.setPadding(10);
-				itemsTable.addCell(empty);
+				tabla.addCell(empty);
 			}
-			document.add(itemsTable);
+			doc.add(tabla);
+			doc.add(espacio());
 
-			Paragraph spacer = new Paragraph();
-			spacer.setSpacingBefore(8);
-			document.add(spacer);
-
-			addObservationsBox(document, orden.getObservaciones());
-
-			addSignatureBlock(document, orden);
-
-			Paragraph termsSpacer = new Paragraph();
-			termsSpacer.setSpacingBefore(6);
-			document.add(termsSpacer);
-
-			addTermsFooter(document);
-
-			document.close();
+			doc.close();
 			return baos.toByteArray();
 		} catch (Exception e) {
 			throw new RuntimeException("Error generando PDF de recepcion: " + e.getMessage(), e);
@@ -228,356 +295,348 @@ public class PdfService {
 	}
 
 	public byte[] generarProforma(Proforma proforma) {
+		String clave = claveParaDocumento("PRO", proforma.getId() != null ? proforma.getId() : 0L);
 		try {
-			Document document = new Document(PageSize.A4, 55, 55, 75, 75);
+			Document doc = new Document(PageSize.A4, 25, 25, 25, 25);
 			ByteArrayOutputStream baos = new ByteArrayOutputStream();
-			PdfWriter writer = PdfWriter.getInstance(document, baos);
-			writer.setPageEvent(new FooterPageEvent());
-			document.open();
+			PdfWriter writer = PdfWriter.getInstance(doc, baos);
+			writer.setPageEvent(new PiePagina(FONT_NORMAL));
+			doc.open();
 
-			addBrandHeader(document);
-			addDocumentTitle(document, "PROFORMA / COTIZACION", "Numero: " + proforma.getNumero());
+			PdfPTable top = new PdfPTable(2);
+			top.setWidthPercentage(100);
+			top.setWidths(new float[]{48f, 52f});
+			top.setSpacingAfter(6);
+
+			PdfPCell colIzq = new PdfPCell();
+			colIzq.setBorder(0);
+			colIzq.setPadding(0);
+
+			PdfPTable logoBox = new PdfPTable(1);
+			logoBox.setWidthPercentage(100);
+			PdfPCell logoCell = new PdfPCell();
+			logoCell.setBorderWidth(0.5f);
+			logoCell.setBorderColor(BORDE);
+			logoCell.setPadding(6);
+			logoCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+			Image logo = cargarLogo(150, 60);
+			if (logo != null) {
+				logoCell.addElement(logo);
+			} else {
+				Paragraph monograma = new Paragraph(iniciales(COMPANY_NAME), fnt(true, false, 24, PdfEstilosHelper.PRIMARY));
+				monograma.setAlignment(Element.ALIGN_CENTER);
+				logoCell.addElement(monograma);
+				Paragraph nom = new Paragraph(COMPANY_NAME, fnt(true, false, 8, PdfEstilosHelper.DARK));
+				nom.setAlignment(Element.ALIGN_CENTER);
+				logoCell.addElement(nom);
+			}
+			logoBox.addCell(logoCell);
+			colIzq.addElement(logoBox);
+
+			PdfPTable datosTaller = new PdfPTable(1);
+			datosTaller.setWidthPercentage(100);
+			datosTaller.setSpacingBefore(4);
+			PdfPCell dt = new PdfPCell();
+			dt.setBorderWidth(0.5f);
+			dt.setBorderColor(BORDE);
+			dt.setPadding(6);
+			dt.addElement(new Paragraph(COMPANY_NAME, fnt(true, false, 10, PdfEstilosHelper.DARK)));
+			dt.addElement(linea("R.U.C.: " + COMPANY_NIT, 8, PdfEstilosHelper.DARK, false));
+			dt.addElement(linea("Direccion: " + COMPANY_ADDRESS, 8, PdfEstilosHelper.DARK, false));
+			dt.addElement(linea("Tel: " + COMPANY_PHONE + " | " + COMPANY_EMAIL, 8, PdfEstilosHelper.DARK, false));
+			datosTaller.addCell(dt);
+			colIzq.addElement(datosTaller);
+			top.addCell(colIzq);
+
+			PdfPCell colDer = new PdfPCell();
+			colDer.setBorderWidth(0.5f);
+			colDer.setBorderColor(BORDE);
+			colDer.setPadding(6);
+
+			Paragraph tipoDoc = new Paragraph("PROFORMA / COTIZACION", fnt(true, false, 14, PdfEstilosHelper.DARK));
+			tipoDoc.setAlignment(Element.ALIGN_CENTER);
+			colDer.addElement(tipoDoc);
+
+			Paragraph num = new Paragraph("No. " + (proforma.getNumero() != null ? proforma.getNumero() : "-"), fnt(true, false, 11, AZUL));
+			num.setAlignment(Element.ALIGN_CENTER);
+			colDer.addElement(num);
+
+			colDer.addElement(lineaCentrada("NÚMERO DE ACCESO", 7.5f));
+			Paragraph autNum = new Paragraph(clave, fnt(false, false, 7.5f, PdfEstilosHelper.DARK));
+			autNum.setAlignment(Element.ALIGN_CENTER);
+			colDer.addElement(autNum);
+
+			PdfPTable amb = new PdfPTable(4);
+			amb.setWidthPercentage(100);
+			amb.setWidths(new float[]{1, 1, 1, 1});
+			amb.addCell(celdaSinBorde("AMBIENTE:", true, 7.5f, PdfEstilosHelper.DARK));
+			amb.addCell(celdaSinBorde("PRODUCCION", false, 7.5f, PdfEstilosHelper.DARK));
+			amb.addCell(celdaSinBorde("EMISION:", true, 7.5f, PdfEstilosHelper.DARK));
+			amb.addCell(celdaSinBorde("NORMAL", false, 7.5f, PdfEstilosHelper.DARK));
+			colDer.addElement(amb);
+
+			PdfPTable claveTable = new PdfPTable(1);
+			claveTable.setWidthPercentage(100);
+			PdfPCell claveCell = new PdfPCell(new Paragraph("CLAVE DE ACCESO", fnt(true, false, 7.5f, PdfEstilosHelper.DARK)));
+			claveCell.setBorder(0);
+			claveCell.setPadding(0);
+			claveCell.setPaddingTop(4);
+			claveCell.setPaddingBottom(6f);
+			claveCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+			claveTable.addCell(claveCell);
+			colDer.addElement(claveTable);
+
+			try {
+				Barcode128 barcode = new Barcode128();
+				barcode.setCodeType(Barcode128.CODE128);
+				barcode.setCode(clave);
+				barcode.setBarHeight(26f);
+				barcode.setSize(7f);
+				barcode.setFont(FONT_NORMAL);
+				barcode.setTextAlignment(Element.ALIGN_CENTER);
+				Image barcodeImg = barcode.createImageWithBarcode(writer.getDirectContent(), Color.BLACK, Color.BLACK);
+				barcodeImg.scaleToFit(250f, 40f);
+				barcodeImg.setAlignment(Element.ALIGN_CENTER);
+				colDer.addElement(barcodeImg);
+			} catch (Exception e) {
+				Paragraph fallback = new Paragraph(clave, fnt(false, false, 6.5f, PdfEstilosHelper.DARK));
+				fallback.setAlignment(Element.ALIGN_CENTER);
+				colDer.addElement(fallback);
+			}
+			top.addCell(colDer);
+
+			doc.add(top);
 
 			PdfPTable infoTable = new PdfPTable(2);
 			infoTable.setWidthPercentage(100);
 			infoTable.setWidths(new float[]{1, 1});
-			addInfoRow(infoTable, "Orden de Servicio:", proforma.getOrden() != null ? "#" + proforma.getOrden().getId() : "N/A");
-			addInfoRow(infoTable, "Cliente:", proforma.getOrden() != null ? proforma.getOrden().getCliente() : "N/A");
-			addInfoRow(infoTable, "Fecha de Emision:", proforma.getFechaEmision() != null ? proforma.getFechaEmision().toString() : "-");
-			addInfoRow(infoTable, "Validez:", proforma.getValidezDias() != null ? proforma.getValidezDias() + " dias" : "30 dias");
-			addInfoRow(infoTable, "Estado:", proforma.getEstado() != null ? proforma.getEstado().name() : "BORRADOR");
-			if (proforma.getObservaciones() != null && !proforma.getObservaciones().isEmpty()) {
-				addInfoRow(infoTable, "Observaciones:", proforma.getObservaciones());
+			infoTable.setSpacingBefore(4);
+			infoTable.addCell(celdaSinBorde("Orden de Servicio:", true, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde(proforma.getOrden() != null ? "#" + proforma.getOrden().getId() : "N/A", false, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde("Cliente:", true, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde(proforma.getOrden() != null ? proforma.getOrden().getCliente() : "N/A", false, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde("Fecha de Emision:", true, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde(proforma.getFechaEmision() != null ? proforma.getFechaEmision().toString() : "-", false, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde("Validez:", true, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde(proforma.getValidezDias() != null ? proforma.getValidezDias() + " dias" : "30 dias", false, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde("Estado:", true, 8, PdfEstilosHelper.DARK));
+			infoTable.addCell(celdaSinBorde(proforma.getEstado() != null ? proforma.getEstado().name() : "BORRADOR", false, 8, PdfEstilosHelper.DARK));
+			doc.add(infoTable);
+			doc.add(espacio());
+
+			PdfPTable tabla = new PdfPTable(5);
+			tabla.setWidthPercentage(100);
+			tabla.setWidths(new float[]{40f, 12f, 14f, 14f, 20f});
+			tabla.setSpacingBefore(4);
+
+			String[] cols = {"Descripcion", "Tipo", "Cant.", "Precio Unitario", "Subtotal"};
+			for (String col : cols) {
+				PdfPCell hc = new PdfPCell(new Paragraph(col, fnt(true, false, 8, Color.WHITE)));
+				hc.setBackgroundColor(HEADER);
+				hc.setPadding(3);
+				hc.setBorderWidth(0.5f);
+				hc.setBorderColor(BORDE);
+				hc.setHorizontalAlignment(Element.ALIGN_CENTER);
+				tabla.addCell(hc);
 			}
-			document.add(infoTable);
-
-			addSectionHeader(document, "DETALLE DE LA COTIZACION");
-			PdfPTable itemsTable = new PdfPTable(5);
-			itemsTable.setWidthPercentage(100);
-			itemsTable.setWidths(new float[]{3, 1, 1, 1.4f, 1.4f});
-			addHeaderCell(itemsTable, "Descripcion");
-			addHeaderCell(itemsTable, "Tipo");
-			addHeaderCell(itemsTable, "Cant.");
-			addHeaderCell(itemsTable, "Precio Unit.");
-			addHeaderCell(itemsTable, "Subtotal");
-
 			boolean hasDetails = proforma.getDetalles() != null && !proforma.getDetalles().isEmpty();
 			if (hasDetails) {
-				for (int i = 0; i < proforma.getDetalles().size(); i++) {
-					ProformaDetalle d = proforma.getDetalles().get(i);
+				for (ProformaDetalle d : proforma.getDetalles()) {
 					String tipoLabel = d.getTipo() != null
 						? (d.getTipo().name().equals("MANO_DE_OBRA") ? "Mano de Obra" : "Repuesto")
 						: "-";
-
-					addItemCell(itemsTable, d.getDescripcion(), false, i);
-					addItemCell(itemsTable, tipoLabel, true, i);
-					addItemCell(itemsTable, String.valueOf(d.getCantidad()), true, i);
-					addItemCell(itemsTable, CURRENCY.format(d.getPrecioUnitario()), true, i);
-					addItemCell(itemsTable, CURRENCY.format(d.getSubtotal()), true, i);
+					tabla.addCell(celdaValor(d.getDescripcion(), false, false));
+					tabla.addCell(celdaValor(tipoLabel, false, true));
+					tabla.addCell(celdaValor(String.valueOf(d.getCantidad()), false, true));
+					tabla.addCell(celdaValor(fmt(new BigDecimal(d.getPrecioUnitario())), false, true));
+					tabla.addCell(celdaValor(fmt(new BigDecimal(d.getSubtotal())), false, true));
 				}
+				PdfPCell totalLabel = new PdfPCell(new Paragraph("TOTAL COTIZACION:", fnt(true, false, 8, NEGRO)));
+				totalLabel.setColspan(4);
+				totalLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
+				totalLabel.setBackgroundColor(CLARO);
+				totalLabel.setBorderWidth(0.5f);
+				totalLabel.setBorderColor(BORDE);
+				totalLabel.setPadding(3);
+				tabla.addCell(totalLabel);
+				PdfPCell totalValue = new PdfPCell(new Paragraph(fmt(new BigDecimal(proforma.getTotal() != null ? proforma.getTotal() : 0.0)), fnt(true, false, 8, NEGRO)));
+				totalValue.setColspan(1);
+				totalValue.setHorizontalAlignment(Element.ALIGN_RIGHT);
+				totalValue.setBackgroundColor(CLARO);
+				totalValue.setBorderWidth(0.5f);
+				totalValue.setBorderColor(BORDE);
+				totalValue.setPadding(3);
+				tabla.addCell(totalValue);
 			} else {
-				PdfPCell empty = new PdfPCell(new Phrase("No hay detalles en esta proforma", SMALL_FONT));
+				PdfPCell empty = new PdfPCell(new Paragraph("No hay detalles en esta proforma", fnt(false, false, 8, GRIS)));
 				empty.setColspan(5);
 				empty.setHorizontalAlignment(Element.ALIGN_CENTER);
 				empty.setPadding(10);
-				itemsTable.addCell(empty);
+				tabla.addCell(empty);
 			}
-			document.add(itemsTable);
+			doc.add(tabla);
+			doc.add(espacio());
 
-			addPricingSummary(document, proforma.getTotal(), "TOTAL DE LA COTIZACION (CON IVA)");
+			if (proforma.getObservaciones() != null && !proforma.getObservaciones().isEmpty()) {
+				PdfPTable obsTable = new PdfPTable(1);
+				obsTable.setWidthPercentage(100);
+				obsTable.setSpacingBefore(4);
+				PdfPCell oc = new PdfPCell();
+				oc.setBorderWidth(0.5f);
+				oc.setBorderColor(BORDE);
+				oc.setPadding(5);
+				oc.addElement(new Paragraph("Observaciones", fnt(true, false, 9, PdfEstilosHelper.DARK)));
+				oc.addElement(new Paragraph(proforma.getObservaciones(), fnt(false, false, 8.5f, Color.BLACK)));
+				obsTable.addCell(oc);
+				doc.add(obsTable);
+				doc.add(espacio());
+			}
 
-			addObservationsBox(document, proforma.getObservaciones());
-
-			Paragraph termsSpacerP = new Paragraph();
-			termsSpacerP.setSpacingBefore(6);
-			document.add(termsSpacerP);
-
-			addTermsFooter(document);
-
-			document.close();
+			doc.close();
 			return baos.toByteArray();
 		} catch (Exception e) {
 			throw new RuntimeException("Error generando PDF de proforma: " + e.getMessage(), e);
 		}
 	}
 
-	private void addInfoBadgeRow(Document document, OrdenServicio orden) throws DocumentException {
-		PdfPTable badgeTable = new PdfPTable(3);
-		badgeTable.setWidthPercentage(100);
-		badgeTable.setWidths(new float[]{1, 1, 1});
-
-		PdfPCell estado = new PdfPCell();
-		estado.setBackgroundColor(SLATE_50);
-		estado.setBorderColor(SLATE_200);
-		estado.setBorderWidth(1);
-		estado.setPadding(4);
-		estado.addElement(new Paragraph("ESTADO", LABEL_FONT));
-		estado.addElement(new Paragraph(orden.getEstado() != null ? orden.getEstado().name() : "PENDIENTE", new Font(Font.HELVETICA, 9, Font.BOLD, BRAND_COLOR)));
-		badgeTable.addCell(estado);
-
-		PdfPCell fecha = new PdfPCell();
-		fecha.setBackgroundColor(SLATE_50);
-		fecha.setBorderColor(SLATE_200);
-		fecha.setBorderWidth(1);
-		fecha.setPadding(4);
-		fecha.addElement(new Paragraph("FECHA RECEPCION", LABEL_FONT));
-		fecha.addElement(new Paragraph(orden.getFechaCreacion() != null ? orden.getFechaCreacion().toString() : "-", VALUE_FONT));
-		badgeTable.addCell(fecha);
-
-		PdfPCell tecnico = new PdfPCell();
-		tecnico.setBackgroundColor(SLATE_50);
-		tecnico.setBorderColor(SLATE_200);
-		tecnico.setBorderWidth(1);
-		tecnico.setPadding(4);
-		tecnico.addElement(new Paragraph("TECNICO ASIGNADO", LABEL_FONT));
-		tecnico.addElement(new Paragraph(orden.getUsuario() != null ? orden.getUsuario().getEmail() : "Sin asignar", VALUE_FONT));
-		badgeTable.addCell(tecnico);
-
-		document.add(badgeTable);
+	private String claveParaDocumento(String prefijo, Long id) {
+		String fecha = LocalDateTime.now().format(DateTimeFormatter.ofPattern("ddMMyyyy"));
+		String sec = (id != null ? id : 0L) + "";
+		while (sec.length() < 9) sec = "0" + sec;
+		if (sec.length() > 9) sec = sec.substring(0, 9);
+		String clave = fecha + "01" + COMPANY_NIT.replaceAll("\\D", "") + "1" + "001001" + sec + "12345678" + "1" + "0";
+		if (clave.length() > 49) clave = clave.substring(0, 49);
+		while (clave.length() < 49) clave = clave + "0";
+		return clave;
 	}
 
-	private void addBrandHeader(Document document) throws DocumentException {
-		// Header: logo a la izquierda mas grande, empresa centrado (ancho completo)
-		PdfPTable header = new PdfPTable(1);
-		header.setWidthPercentage(100);
+	private static class PiePagina extends PdfPageEventHelper {
+		private final BaseFont font;
 
-		PdfPCell cell = new PdfPCell();
-		cell.setBorder(Rectangle.NO_BORDER);
-		cell.setPaddingBottom(4);
-		cell.setHorizontalAlignment(Element.ALIGN_LEFT);
-		cell.setVerticalAlignment(Element.ALIGN_TOP);
-
-		if (brandImage != null) {
-			brandImage.scaleToFit(150, 150);
-			cell.addElement(brandImage);
-			cell.addElement(Chunk.NEWLINE);
+		PiePagina(BaseFont font) {
+			this.font = font;
 		}
 
-		cell.addElement(new Paragraph(COMPANY_TAGLINE, SUBTITLE_FONT));
-		cell.addElement(new Paragraph(COMPANY_ADDRESS, FOOTER_FONT));
-		cell.addElement(new Paragraph("Tel: " + COMPANY_PHONE + " | " + COMPANY_EMAIL, FOOTER_FONT));
-		header.addCell(cell);
-
-		document.add(header);
-		document.add(Chunk.NEWLINE);
-
-		// Regla de acento
-		PdfPTable rule = new PdfPTable(1);
-		rule.setWidthPercentage(100);
-		PdfPCell rc = new PdfPCell();
-		rc.setBorder(Rectangle.NO_BORDER);
-		rc.setBorderWidthBottom(3);
-		rc.setBorderColorBottom(BRAND_COLOR);
-		rc.setFixedHeight(4);
-		rule.addCell(rc);
-		document.add(rule);
-		document.add(Chunk.NEWLINE);
-	}
-
-	private void addDocumentTitle(Document document, String title, String subtitle) throws DocumentException {
-		Paragraph t = new Paragraph(title, DOC_TITLE_FONT);
-		t.setAlignment(Element.ALIGN_CENTER);
-		document.add(t);
-		Paragraph s = new Paragraph(subtitle, new Font(Font.HELVETICA, 9, Font.BOLD, BRAND_COLOR));
-		s.setAlignment(Element.ALIGN_CENTER);
-		document.add(s);
-		document.add(Chunk.NEWLINE);
-	}
-
-	private void addSectionHeader(Document document, String text) throws DocumentException {
-		PdfPTable section = new PdfPTable(1);
-		section.setWidthPercentage(100);
-		PdfPCell cell = new PdfPCell(new Paragraph(text, SECTION_FONT));
-		cell.setBackgroundColor(BRAND_DARK);
-		cell.setPadding(2);
-		cell.setBorderColor(BRAND_DARK);
-		section.addCell(cell);
-		document.add(section);
-	}
-
-	private void addInfoRow(PdfPTable table, String label, String value) {
-		PdfPCell lc = new PdfPCell(new Phrase(label, LABEL_FONT));
-		lc.setBackgroundColor(SLATE_50);
-		lc.setBorderColor(SLATE_200);
-		lc.setPadding(3);
-		table.addCell(lc);
-
-		PdfPCell vc = new PdfPCell(new Phrase(value, VALUE_FONT));
-		vc.setBorderColor(SLATE_200);
-		vc.setPadding(3);
-		table.addCell(vc);
-	}
-
-	private void addHeaderCell(PdfPTable table, String text) {
-		PdfPCell c = new PdfPCell(new Phrase(text, HEADER_FONT));
-		c.setBackgroundColor(BRAND_DARK);
-		c.setBorderColor(BRAND_DARK);
-		c.setPadding(6);
-		c.setHorizontalAlignment(Element.ALIGN_CENTER);
-		table.addCell(c);
-	}
-
-	private void addItemCell(PdfPTable table, String text, boolean numeric, int index) {
-		PdfPCell c = new PdfPCell(new Phrase(text, CELL_FONT));
-		c.setBorderColor(SLATE_200);
-		c.setPadding(3);
-		c.setHorizontalAlignment(numeric ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
-		if (index % 2 == 1) c.setBackgroundColor(SLATE_50);
-		table.addCell(c);
-	}
-
-	private void addPricingSummary(Document document, Double total, String label) throws DocumentException {
-		PdfPTable summaryTable = new PdfPTable(2);
-		summaryTable.setWidthPercentage(100);
-		summaryTable.setWidths(new float[]{1, 1});
-
-		PdfPCell labelCell = new PdfPCell(new Phrase(label, PRICING_LABEL_FONT));
-		labelCell.setBorder(Rectangle.NO_BORDER);
-		labelCell.setPadding(4);
-		labelCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-		summaryTable.addCell(labelCell);
-
-		PdfPCell valueCell = new PdfPCell(new Phrase(CURRENCY.format(total != null ? total : 0.0), TOTAL_VALUE_FONT));
-		valueCell.setBorder(Rectangle.NO_BORDER);
-		valueCell.setPadding(4);
-		valueCell.setHorizontalAlignment(Element.ALIGN_LEFT);
-		summaryTable.addCell(valueCell);
-
-		PdfPTable box = new PdfPTable(1);
-		box.setWidthPercentage(100);
-		PdfPCell boxCell = new PdfPCell(summaryTable);
-		boxCell.setBackgroundColor(BRAND_LIGHT);
-		boxCell.setBorderColor(BRAND_COLOR);
-		boxCell.setBorderWidth(1);
-		boxCell.setPadding(8);
-		box.addCell(boxCell);
-		document.add(box);
-	}
-
-	private void addChecklistRecepcion(Document document, OrdenServicio orden) throws DocumentException {
-		addSectionHeader(document, "CHECKLIST DE ESTADO FÍSICO Y SEGURIDAD (INGRESO)");
-		PdfPTable table = new PdfPTable(1);
-		table.setWidthPercentage(100);
-		addChecklistItem(table, "Enciende", orden.isChkEnciende());
-		addChecklistItem(table, "Pantalla intacta", orden.isChkPantallaIntacta());
-		addChecklistItem(table, "Carcasa sin golpes", orden.isChkCarcasaSinGolpes());
-		addChecklistItem(table, "Tornillos completos", orden.isChkTornillosCompletos());
-		addChecklistItem(table, "Cliente respaldó información", orden.isChkClienteRespaldo());
-		document.add(table);
-
-		Paragraph pwd = new Paragraph("Contraseña/patrón de prueba: Registrado en sistema", SMALL_FONT);
-		pwd.setSpacingBefore(4);
-		document.add(pwd);
-	}
-
-	private void addChecklistItem(PdfPTable table, String texto, boolean marcado) {
-		PdfPCell cell = new PdfPCell(new Phrase((marcado ? "[x]" : "[ ]") + "  " + texto, CELL_FONT));
-		cell.setBorderColor(SLATE_200);
-		cell.setPadding(3);
-		table.addCell(cell);
-	}
-
-	private void addObservationsBox(Document document, String observaciones) throws DocumentException {
-		if (observaciones == null || observaciones.trim().isEmpty()) return;
-		addSectionHeader(document, "OBSERVACIONES");
-		Paragraph obs = new Paragraph(observaciones, VALUE_FONT);
-		obs.setAlignment(Element.ALIGN_JUSTIFIED);
-		PdfPTable obsTable = new PdfPTable(1);
-		obsTable.setWidthPercentage(100);
-		PdfPCell obsCell = new PdfPCell(obs);
-		obsCell.setBorderColor(SLATE_200);
-		obsCell.setBackgroundColor(ROSE_50);
-		obsCell.setPadding(8);
-		obsCell.setBorderWidth(1);
-		obsTable.addCell(obsCell);
-		document.add(obsTable);
-	}
-
-	private void addSignatureBlock(Document document, OrdenServicio orden) throws DocumentException {
-		addSectionHeader(document, "CONFORME Y FIRMA");
-
-		PdfPTable sigTable = new PdfPTable(2);
-		sigTable.setWidthPercentage(100);
-		sigTable.setWidths(new float[]{1, 1});
-
-		PdfPCell clienteCell = new PdfPCell();
-		clienteCell.setBorder(Rectangle.NO_BORDER);
-		clienteCell.setPadding(2);
-		clienteCell.addElement(new Paragraph("Cliente (firma)", SMALL_FONT));
-		clienteCell.addElement(Chunk.NEWLINE);
-		clienteCell.addElement(new Paragraph("_______________________________", SMALL_FONT));
-		clienteCell.addElement(new Paragraph(orden.getCliente() != null ? orden.getCliente() : "", SMALL_FONT));
-		sigTable.addCell(clienteCell);
-
-		PdfPCell tecnicoCell = new PdfPCell();
-		tecnicoCell.setBorder(Rectangle.NO_BORDER);
-		tecnicoCell.setPadding(2);
-		tecnicoCell.addElement(new Paragraph("Tecnico Responsable", SMALL_FONT));
-		tecnicoCell.addElement(Chunk.NEWLINE);
-		tecnicoCell.addElement(new Paragraph("_______________________________", SMALL_FONT));
-		tecnicoCell.addElement(new Paragraph(orden.getUsuario() != null ? orden.getUsuario().getEmail() : "", SMALL_FONT));
-		sigTable.addCell(tecnicoCell);
-
-		document.add(sigTable);
-	}
-
-	private void addTermsFooter(Document document) throws DocumentException {
-		PdfPTable termsTable = new PdfPTable(1);
-		termsTable.setWidthPercentage(100);
-		PdfPCell termsCell = new PdfPCell();
-		termsCell.setBorderColor(SLATE_200);
-		termsCell.setBackgroundColor(SLATE_50);
-		termsCell.setBorderWidth(1);
-		termsCell.setPadding(6);
-
-		Paragraph conditionsTitle = new Paragraph("CONDICIONES GENERALES DE SERVICIO TÉCNICO", new Font(Font.HELVETICA, 7.5f, Font.BOLD, BRAND_DARK));
-		conditionsTitle.setAlignment(Element.ALIGN_JUSTIFIED);
-		conditionsTitle.setSpacingBefore(2);
-		conditionsTitle.setSpacingAfter(2);
-		termsCell.addElement(conditionsTitle);
-
-		String[] conditions = {
-			"Responsabilidad de Datos: El taller no se responsabiliza por pérdida de información, software o configuraciones; es obligación exclusiva del cliente realizar un respaldo previo antes de entregar el equipo.",
-			"Riesgos en Equipos Apagados/Mojados: Equipos que ingresan apagados, golpeados o con rastros de humedad/sulfatación pueden presentar fallas ocultas durante la revisión técnica sin responsabilidad para el taller.",
-			"Costo de Revisión: Si el cliente rechaza la proforma de reparación una vez realizado el diagnóstico técnico, se cobrará un valor mínimo por concepto de revisión y desarmado.",
-			"Abandono y Bodegaje: Transcurridos 30 días calendario desde la notificación de terminación o diagnóstico sin que el equipo sea retirado, se cobrará un recargo diario por bodegaje. Pasados 90 días, el taller no se responsabiliza por deterioro o custodia del bien.",
-			"Retiro: Todo equipo será entregado únicamente contra presentación de este comprobante o cédula del titular registrado."
-		};
-		for (String cl : conditions) {
-			Paragraph p = new Paragraph("• " + cl, FOOTER_FONT);
-			p.setAlignment(Element.ALIGN_JUSTIFIED);
-			p.setLeading(8.5f);
-			p.setSpacingAfter(2);
-			termsCell.addElement(p);
-		}
-
-		Paragraph thanks = new Paragraph("Gracias por confiar en " + COMPANY_NAME, FOOTER_FONT);
-		thanks.setAlignment(Element.ALIGN_CENTER);
-		thanks.setSpacingBefore(6);
-		termsCell.addElement(thanks);
-
-		termsTable.addCell(termsCell);
-		document.add(termsTable);
-	}
-
-	private static class FooterPageEvent extends PdfPageEventHelper {
 		@Override
 		public void onEndPage(PdfWriter writer, Document document) {
 			PdfContentByte cb = writer.getDirectContent();
-			cb.saveState();
-			cb.setColorStroke(SLATE_200);
-			cb.setLineWidth(0.5f);
-			cb.moveTo(55, 46);
-			cb.lineTo(document.getPageSize().getWidth() - 55, 46);
-			cb.stroke();
-
-			cb.beginText();
-			cb.setFontAndSize(FontFactory.getFont(FontFactory.HELVETICA, 6.5f).getBaseFont(), 6.5f);
-			cb.setColorFill(SLATE_500);
-			cb.showTextAligned(Element.ALIGN_LEFT, COMPANY_NAME + "  |  " + COMPANY_ADDRESS + "  |  " + COMPANY_PHONE + "  |  " + COMPANY_EMAIL, 55, 34, 0);
-			cb.showTextAligned(Element.ALIGN_RIGHT, "Pagina " + writer.getPageNumber(), document.getPageSize().getWidth() - 55, 34, 0);
-			cb.endText();
-			cb.restoreState();
+			Font f;
+			if (font != null) {
+				f = new Font(font, 6.5f, Font.NORMAL, GRIS);
+			} else {
+				f = new Font(Font.HELVETICA, 6.5f, Font.NORMAL, GRIS);
+			}
+			ColumnText.showTextAligned(cb, Element.ALIGN_CENTER,
+					new Phrase("Comprobante generado por Sistema de Gestion y Facturacion Tecnica - Conserve este documento para efectos de garantia.", f),
+					PageSize.A4.getWidth() / 2f, 12f, 0);
 		}
+	}
+
+	private static BaseFont cargarFuente(String ruta) {
+		try (InputStream is = PdfService.class.getResourceAsStream(ruta)) {
+			if (is == null) return null;
+			byte[] datos = is.readAllBytes();
+			return BaseFont.createFont(ruta, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, BaseFont.CACHED, datos, null);
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+	private static Font fnt(boolean negrita, boolean cursiva, float size, Color color) {
+		BaseFont bf;
+		int style;
+		if (negrita && cursiva) {
+			bf = FONT_BOLD_ITALIC;
+			style = Font.BOLD | Font.ITALIC;
+		} else if (negrita) {
+			bf = FONT_BOLD;
+			style = Font.BOLD;
+		} else if (cursiva) {
+			bf = FONT_ITALIC;
+			style = Font.ITALIC;
+		} else {
+			bf = FONT_NORMAL;
+			style = Font.NORMAL;
+		}
+		if (bf == null) {
+			try {
+				bf = BaseFont.createFont();
+			} catch (Exception e) {
+				return new Font(Font.HELVETICA, size, style, color);
+			}
+		}
+		return new Font(bf, size, Font.NORMAL, color);
+	}
+
+	private Image cargarLogo(int ancho, int alto) {
+		String[] rutas = new String[]{"classpath:static/logo.png", (COMPANY_NAME != null && !COMPANY_NAME.isBlank()) ? "classpath:logo.png" : null, "classpath:logo.png"};
+		for (String r : rutas) {
+			if (r == null) continue;
+			try {
+				Resource res = resourceLoader.getResource(r);
+				if (res.exists()) {
+					try (InputStream is = res.getInputStream()) {
+						byte[] datos = is.readAllBytes();
+						Image img = Image.getInstance(datos);
+						img.scaleToFit(ancho, alto);
+						return img;
+					}
+				}
+			} catch (Exception ignored) {
+			}
+		}
+		return null;
+	}
+
+	private static String iniciales(String texto) {
+		if (texto == null || texto.isBlank()) return "TC";
+		String[] partes = texto.trim().split("\\s+");
+		StringBuilder sb = new StringBuilder();
+		for (String p : partes) {
+			if (!p.isEmpty()) sb.append(p.charAt(0));
+			if (sb.length() >= 2) break;
+		}
+		return sb.length() > 0 ? sb.toString().toUpperCase() : "TC";
+	}
+
+	private static String fmt(BigDecimal v) {
+		return (v != null ? v : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP).toPlainString();
+	}
+
+	private static PdfPCell celdaSinBorde(String texto, boolean negrita, float size, Color color) {
+		PdfPCell c = new PdfPCell(new Paragraph(texto, fnt(negrita, false, size, color)));
+		c.setBorder(0);
+		c.setPadding(2);
+		return c;
+	}
+
+	private static PdfPCell celdaValor(String texto, boolean negrita, boolean derecha) {
+		PdfPCell c = new PdfPCell(new Paragraph(texto, fnt(negrita, false, 8, NEGRO)));
+		c.setBorderWidth(0.5f);
+		c.setBorderColor(BORDE);
+		c.setPadding(2);
+		if (derecha) c.setHorizontalAlignment(Element.ALIGN_RIGHT);
+		return c;
+	}
+
+	private static Paragraph espacio() {
+		Paragraph p = new Paragraph(" ", fnt(false, false, 8, Color.WHITE));
+		p.setSpacingBefore(2);
+		p.setSpacingAfter(2);
+		return p;
+	}
+
+	private static Paragraph linea(String texto, float size, Color color, boolean negrita) {
+		Paragraph p = new Paragraph(texto, fnt(negrita, false, size, color));
+		p.setSpacingAfter(1);
+		return p;
+	}
+
+	private static Paragraph lineaCentrada(String texto, float size) {
+		Paragraph p = new Paragraph(texto, fnt(true, false, size, PdfEstilosHelper.DARK));
+		p.setAlignment(Element.ALIGN_CENTER);
+		p.setSpacingBefore(4);
+		p.setSpacingAfter(1);
+		return p;
 	}
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { reportesAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -134,13 +135,29 @@ function DonutChart({ data, width = 140, height = 140 }) {
 export default function Reportes() {
   const { user } = useAuth();
   const { addToast } = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [reporte, setReporte] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('reportes');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (location.pathname === '/comisiones-tecnicos') return 'comisiones';
+    if (new URLSearchParams(location.search).get('tab') === 'comisiones') return 'comisiones';
+    return 'reportes';
+  });
 
   useEffect(() => {
     cargarReporte();
   }, []);
+
+  useEffect(() => {
+    const esComisiones = location.pathname === '/comisiones-tecnicos' || new URLSearchParams(location.search).get('tab') === 'comisiones';
+    setActiveTab(esComisiones ? 'comisiones' : 'reportes');
+  }, [location.pathname, location.search]);
+
+  const cambiarTab = (tab) => {
+    setActiveTab(tab);
+    navigate(tab === 'comisiones' ? '/comisiones-tecnicos' : '/reportes', { replace: true });
+  };
 
   const cargarReporte = async () => {
     try {
@@ -158,7 +175,7 @@ export default function Reportes() {
       <div className="flex items-center justify-center h-screen bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center animate-pulse">
-            <BarChart3 className="w-5 h-5 text-white" />
+            <BarChart3 className="w-5 h-5 text-slate-900 dark:text-white" />
           </div>
           <p className="text-sm text-muted-foreground font-medium">Cargando reportes...</p>
         </div>
@@ -195,7 +212,7 @@ export default function Reportes() {
           <div>
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
-                <BarChart3 className="w-5 h-5 text-white" />
+                <BarChart3 className="w-5 h-5 text-slate-900 dark:text-white" />
               </div>
               <h1 className="text-2xl font-bold text-foreground tracking-tight">Reportes y Estadísticas</h1>
             </div>
@@ -212,22 +229,22 @@ export default function Reportes() {
         {/* Pestañas */}
         <div className="flex gap-1 mb-8 border-b border-border/50 pb-4">
           <button
-            onClick={() => setActiveTab('reportes')}
+            onClick={() => cambiarTab('reportes')}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === 'reportes'
                 ? 'border-blue-500 text-blue-400 bg-blue-500/10'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
             }`}
           >
             📊 Reportes
           </button>
-          {user?.rol === 'ADMIN' && (
+          {['ADMIN', 'ADMINISTRADOR'].includes(user?.rol) && (
             <button
-              onClick={() => setActiveTab('comisiones')}
+              onClick={() => cambiarTab('comisiones')}
               className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === 'comisiones'
                   ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
               }`}
             >
               🔧 Comisiones Técnicos
@@ -445,7 +462,7 @@ export default function Reportes() {
             <CardContent className="p-0">
               <div className="overflow-hidden rounded-xl border border-input">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-muted/50 border-b border-border">
+                  <thead className="bg-muted/50 border-b border-border text-slate-800 dark:text-slate-100">
                     <tr>
                       <th className="px-4 py-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Nro.</th>
                       <th className="px-4 py-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Cliente</th>
@@ -459,7 +476,7 @@ export default function Reportes() {
                         <tr key={o.id} className="hover:bg-muted/50 transition-colors">
                           <td className="px-4 py-3 font-medium text-foreground">#{o.id}</td>
                           <td className="px-4 py-3 text-foreground">{o.cliente}</td>
-                          <td className="px-4 py-3"><EstadoBadge estado={o.estado} /></td>
+                          <td className="px-4 py-3 text-slate-800 dark:text-slate-100"><EstadoBadge estado={o.estado} /></td>
                           <td className="px-4 py-3 text-right text-muted-foreground">{formatDate(o.fecha)}</td>
                         </tr>
                       ))
@@ -481,7 +498,7 @@ export default function Reportes() {
             <CardContent className="p-0">
               <div className="overflow-hidden rounded-xl border border-input">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-muted/50 border-b border-border">
+                  <thead className="bg-muted/50 border-b border-border text-slate-800 dark:text-slate-100">
                     <tr>
                       <th className="px-4 py-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Numero</th>
                       <th className="px-4 py-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">Orden</th>
@@ -495,7 +512,7 @@ export default function Reportes() {
                         <tr key={p.id} className="hover:bg-muted/50 transition-colors">
                           <td className="px-4 py-3 font-medium text-foreground">{p.numero}</td>
                           <td className="px-4 py-3 text-muted-foreground">#{p.ordenId}</td>
-                          <td className="px-4 py-3"><EstadoBadge estado={p.estado} /></td>
+                          <td className="px-4 py-3 text-slate-800 dark:text-slate-100"><EstadoBadge estado={p.estado} /></td>
                           <td className="px-4 py-3 text-right font-medium text-foreground">{formatMoney(p.total)}</td>
                         </tr>
                       ))
@@ -522,7 +539,7 @@ export default function Reportes() {
           <CardContent className="p-0">
             <div className="overflow-hidden rounded-xl border border-input">
               <table className="w-full text-left text-sm">
-                <thead className="bg-rose-50 dark:bg-rose-950/40 border-b border-rose-200 dark:border-rose-900">
+                <thead className="bg-rose-50 dark:bg-rose-950/40 border-b border-rose-200 dark:border-rose-900 text-slate-800 dark:text-slate-100">
                   <tr>
                     <th className="px-4 py-3 font-medium text-rose-900 dark:text-rose-300 text-xs uppercase tracking-wider">Nro.</th>
                     <th className="px-4 py-3 font-medium text-rose-900 dark:text-rose-300 text-xs uppercase tracking-wider">Cliente</th>
@@ -537,7 +554,7 @@ export default function Reportes() {
                       <tr key={o.id} className="hover:bg-rose-50/50 dark:hover:bg-rose-950/20 transition-colors">
                         <td className="px-4 py-3 font-medium text-foreground">#{o.id}</td>
                         <td className="px-4 py-3 text-foreground">{o.cliente}</td>
-                        <td className="px-4 py-3"><EstadoBadge estado={o.estado} /></td>
+                        <td className="px-4 py-3 text-slate-800 dark:text-slate-100"><EstadoBadge estado={o.estado} /></td>
                         <td className="px-4 py-3 text-muted-foreground">{formatDate(o.fechaCreacion)}</td>
                         <td className="px-4 py-3 text-right font-medium text-rose-700 dark:text-rose-400">{o.diasTranscurridos} dias</td>
                       </tr>

@@ -194,7 +194,7 @@ export default function Usuarios() {
     <div className="space-y-6 pt-3 pb-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Usuarios y roles</h1>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-900 dark:text-white">Usuarios y roles</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Cuentas de acceso al sistema y rol asignado. Cada rol habilita un conjunto de módulos y acciones; el servidor rechaza cualquier operación no permitida.</p>
         </div>
         <Button onClick={() => { resetForm(); setOpenCreate(true); }} className="bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg px-4 py-2 font-medium flex items-center gap-2">
@@ -204,7 +204,7 @@ export default function Usuarios() {
 
       <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 mb-6">
         <div className="mb-4">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Roles del sistema</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-900 dark:text-white">Roles del sistema</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">Cada usuario tiene un rol que determina los módulos y las acciones a los que puede acceder. Los permisos se validan en el servidor.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -239,7 +239,7 @@ export default function Usuarios() {
         <CardContent className="p-0">
           <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Cuentas de usuario</h2>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-900 dark:text-white">Cuentas de usuario</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">{total} usuarios · {activos} activos</p>
             </div>
           </div>
@@ -250,8 +250,8 @@ export default function Usuarios() {
             </div>
           ) : usuarios.length === 0 ? (
             <div className="m-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-10 text-center">
-              <Shield className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-sm font-medium text-slate-900 dark:text-white">No hay usuarios registrados</h3>
+              <Shield className="w-16 h-16 text-slate-600 dark:text-slate-400 mx-auto mb-4" />
+              <h3 className="text-sm font-medium text-slate-900 dark:text-slate-900 dark:text-white">No hay usuarios registrados</h3>
               <p className="text-slate-500 dark:text-slate-400 text-sm">Crea el primer usuario para comenzar.</p>
             </div>
           ) : (
@@ -271,7 +271,7 @@ export default function Usuarios() {
                   {usuarios.map((u) => (
                     <Tr key={u.id} className="border-b border-slate-100 dark:border-slate-800">
                       <Td>
-                        <div className="font-bold text-slate-900 dark:text-white">{u.nombre}</div>
+                        <div className="font-bold text-slate-900 dark:text-slate-900 dark:text-white">{u.nombre}</div>
                         <div className="text-xs text-slate-500 dark:text-slate-400">@{usernameOf(u)}{esUsuarioActual(u.id) ? ' · Su cuenta' : ''}</div>
                       </Td>
                       <Td className="text-slate-600 dark:text-slate-300">{u.email || '—'}</Td>
@@ -292,10 +292,10 @@ export default function Usuarios() {
                       <Td className="text-slate-600 dark:text-slate-300">Nunca</Td>
                       <Td className="text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => handleEditar(u.id)} className="p-2 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" title="Editar usuario">
+                          <button onClick={() => handleEditar(u.id)} className="p-2 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-900 dark:text-white transition-colors" title="Editar usuario">
                             <Edit3 className="w-4 h-4" />
                           </button>
-                          <button onClick={() => handleResetPassword(u.id)} className="p-2 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors" title="Restablecer contraseña temporal">
+                          <button onClick={() => handleResetPassword(u.id)} className="p-2 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-900 dark:text-white transition-colors" title="Restablecer contraseña temporal">
                             <Lock className="w-4 h-4" />
                           </button>
                           {!esUsuarioActual(u.id) && (

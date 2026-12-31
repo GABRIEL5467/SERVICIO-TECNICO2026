@@ -54,7 +54,7 @@ function StatCard({ label, value, icon: Icon, trend, trendPositive = true, iconC
       </div>
       <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">{label}</p>
       <div className="flex items-baseline gap-1 mb-1">
-        <span className="text-2xl font-bold text-slate-900 dark:text-white">{displayValue}</span>
+        <span className="text-2xl font-bold text-slate-900 dark:text-slate-900 dark:text-white">{displayValue}</span>
       </div>
       <div className="flex items-center gap-1">
         <span className={`text-[10px] font-semibold ${trendPositive ? 'text-emerald-600' : 'text-rose-600'}`}>
@@ -156,7 +156,7 @@ export default function Dashboard() {
                 <LayoutDashboard className="w-4 h-4 text-primary" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Tablero de Control</h1>
+                <h1 className="text-xl font-bold text-slate-900 dark:text-slate-900 dark:text-white tracking-tight">Tablero de Control</h1>
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   Bienvenido de vuelta, {user?.nombre || 'Usuario'} &middot; {new Date().toLocaleDateString('es-CO', { weekday: 'long', month: 'long', day: 'numeric' })}
                 </p>
@@ -165,7 +165,7 @@ export default function Dashboard() {
             <div className="flex items-center gap-3">
               <button
                 onClick={handleRefresh}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/30 bg-white dark:bg-slate-900 text-primary font-medium text-sm shadow-sm hover:bg-primary hover:text-white transition-colors"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/30 bg-white dark:bg-slate-900 text-primary font-medium text-sm shadow-sm hover:bg-primary hover:text-slate-900 dark:text-white transition-colors"
               >
                 <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                 Actualizar
@@ -199,7 +199,7 @@ export default function Dashboard() {
             <CardHeader className="flex items-center justify-between mb-0 pb-0 border-b border-slate-200 dark:border-slate-800/50 pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center">
-                  <Activity className="w-4 h-4 text-blue-400" />
+                  <Activity className="w-4 h-4 text-sky-700 dark:text-sky-400" />
                 </div>
                 <div>
                   <CardTitle className="text-sm font-semibold text-slate-800 dark:text-slate-200 tracking-tight">Órdenes por Estado</CardTitle>
@@ -245,7 +245,7 @@ export default function Dashboard() {
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
                       <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">TOTAL</p>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">{totalOrdenesPorEstado}</p>
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-900 dark:text-white tabular-nums">{totalOrdenesPorEstado}</p>
                     </div>
                   </div>
                 </div>
@@ -261,10 +261,10 @@ export default function Dashboard() {
                             <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{item.estado}</span>
                           </div>
                           <div className="flex items-center gap-2 text-right">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white tabular-nums">{item.count}</span>
-                            <span className="text-[10px] text-emerald-400">{pct.toFixed(0)}%</span>
+                            <span className="text-xs font-bold text-slate-900 dark:text-slate-900 dark:text-white tabular-nums">{item.count}</span>
+                            <span className="text-[10px] text-emerald-700 dark:text-emerald-400">{pct.toFixed(0)}%</span>
                           </div>
-                          <div className="w-1/3 h-1 bg-slate-800 rounded-full overflow-hidden">
+                          <div className="w-1/3 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div className={`h-full bg-gradient-to-r from-emerald-400 to-teal-400 w-[${pct}%] transition-all duration-700`} />
                           </div>
                         </div>
@@ -273,16 +273,16 @@ export default function Dashboard() {
                   ) : (
                     <div className="text-center py-10">
                       <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3">
-                        <FileText className="w-5 h-5 text-slate-400" />
+                        <FileText className="w-5 h-5 text-slate-600 dark:text-slate-400" />
                       </div>
-                      <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Sin ordenes registradas</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 font-medium uppercase tracking-wider">Sin ordenes registradas</p>
                     </div>
                   )}
                   <div className="pt-3 border-t border-slate-200 dark:border-slate-800/50">
                     <div className="flex justify-between items-center">
                       <div>
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider">Progreso</p>
-                        <p className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">Completadas: <span className="text-emerald-400">{((ordenesPorEstado.TERMINADA || 0) + (ordenesPorEstado.ENTREGADA || 0))}</span> / {totalOrdenesPorEstado}</p>
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">Completadas: <span className="text-emerald-700 dark:text-emerald-400">{((ordenesPorEstado.TERMINADA || 0) + (ordenesPorEstado.ENTREGADA || 0))}</span> / {totalOrdenesPorEstado}</p>
                       </div>
                     </div>
                   </div>
@@ -297,7 +297,7 @@ export default function Dashboard() {
             <CardHeader className="flex items-center justify-between mb-0 pb-0 border-b border-slate-200 dark:border-slate-800/50 pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-indigo-500/15 flex items-center justify-center">
-                  <TrendingUp className="w-4 h-4 text-blue-400" />
+                  <TrendingUp className="w-4 h-4 text-sky-700 dark:text-sky-400" />
                 </div>
                 <div>
                   <CardTitle className="text-sm font-semibold text-slate-800 dark:text-slate-200 tracking-tight">Ingresos Mensuales</CardTitle>
@@ -305,7 +305,7 @@ export default function Dashboard() {
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">{formatMoney(monthlyTotal)}</p>
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-900 dark:text-white tabular-nums">{formatMoney(monthlyTotal)}</p>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">Total periodo</p>
               </div>
             </CardHeader>
@@ -322,7 +322,7 @@ export default function Dashboard() {
                     const monthLabel = labels[i] || '';
                     return (
                       <div key={i} className="flex flex-col items-center gap-2 w-full group">
-                        <div className="relative w-full rounded-t-md transition-all duration-500 group-hover:opacity-90" style={{ height: `${Math.max(pct, 3)}%`, background: value > 0 ? 'linear-gradient(to top, #4f46e5, #3b82f6)' : 'bg-slate-800/70' }}>
+                        <div className="relative w-full rounded-t-md transition-all duration-500 group-hover:opacity-90" style={{ height: `${Math.max(pct, 3)}%`, background: value > 0 ? 'linear-gradient(to top, #4f46e5, #3b82f6)' : 'bg-slate-100 dark:bg-slate-800/70' }}>
                           {value > 0 && (
                             <span className="absolute -top-8 left-1/2 -translate-x-1/2 text-[10px] font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">{formatMoney(value)}</span>
                           )}
@@ -345,7 +345,7 @@ export default function Dashboard() {
                 <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
                   <Calendar className="w-4 h-4 text-primary" />
                 </div>
-                <CardTitle className="text-sm font-semibold text-slate-900 dark:text-white">Actividad Reciente</CardTitle>
+                <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-900 dark:text-white">Actividad Reciente</CardTitle>
               </div>
               <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-primary text-primary">
                 Ultimo mes
@@ -357,27 +357,27 @@ export default function Dashboard() {
                   ordenesRecientes.map((o) => (
                     <div key={o.id} className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-border/50 hover:bg-slate-100 dark:bg-slate-800 transition-colors group">
                       <div className={`w-8 h-8 rounded-full ${estadoColors[o.estado]?.dot} flex-shrink-0 flex items-center justify-center shadow-sm`}>
-                        <span className="text-[10px] text-white font-bold">{o.id.toString().slice(-1)}</span>
+                        <span className="text-[10px] text-slate-900 dark:text-white font-bold">{o.id.toString().slice(-1)}</span>
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm text-slate-900 dark:text-white leading-tight group-hover:text-primary transition-colors">
+                        <p className="text-sm text-slate-900 dark:text-slate-900 dark:text-white leading-tight group-hover:text-primary transition-colors">
                           Orden <span className="font-bold text-primary">#{o.id}</span> para <span className="font-medium">{o.cliente}</span>
                         </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 text-slate-400 mt-0.5">{o.fechaCreacion?.slice(0, 16) || '-'}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 text-slate-600 dark:text-slate-400 mt-0.5">{o.fechaCreacion?.slice(0, 16) || '-'}</p>
                       </div>
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${estadoColors[o.estado]?.bg} ${estadoColors[o.estado]?.text} ${estadoColors[o.estado]?.border}`}>
                         {o.estado}
                       </span>
-                      <ArrowRight className="w-3 h-3 text-slate-400 group-hover:text-primary transition-colors" />
+                      <ArrowRight className="w-3 h-3 text-slate-600 dark:text-slate-400 group-hover:text-primary transition-colors" />
                     </div>
                   ))
                 ) : (
                   <div className="text-center py-10">
                     <div className="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center mx-auto mb-4">
-                      <Calendar className="w-6 h-6 text-slate-400" />
+                      <Calendar className="w-6 h-6 text-slate-600 dark:text-slate-400" />
                     </div>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 text-slate-400 font-medium">Sin actividad reciente</p>
-                    <p className="text-xs text-slate-400">Comienza creando tu primera orden de servicio</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 text-slate-600 dark:text-slate-400 font-medium">Sin actividad reciente</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">Comienza creando tu primera orden de servicio</p>
                   </div>
                 )}
               </div>
@@ -391,7 +391,7 @@ export default function Dashboard() {
                 <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <CardTitle className="text-sm font-semibold text-slate-900 dark:text-white">Proformas Recientes</CardTitle>
+                <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-900 dark:text-white">Proformas Recientes</CardTitle>
               </div>
               <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-primary text-primary">
                 Ultimo mes
@@ -400,31 +400,31 @@ export default function Dashboard() {
             <CardContent className="pt-0">
               <div className="overflow-hidden rounded-lg border border-border/50 bg-slate-50 dark:bg-slate-800/50">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 dark:bg-slate-800 border-b border-border/50">
+                  <thead className="bg-slate-100 dark:bg-slate-800 border-b border-border/50 text-slate-800 dark:text-slate-100">
                     <tr>
-                      <th className="px-4 py-3 font-medium text-slate-500 dark:text-slate-400 text-slate-400 uppercase tracking-wider">Numero</th>
-                      <th className="px-4 py-3 font-medium text-slate-500 dark:text-slate-400 text-slate-400 uppercase tracking-wider">Orden</th>
-                      <th className="px-4 py-3 font-medium text-slate-500 dark:text-slate-400 text-slate-400 uppercase tracking-wider">Estado</th>
-                      <th className="px-4 py-3 font-medium text-slate-500 dark:text-slate-400 text-slate-400 uppercase tracking-wider text-right">Total</th>
+                      <th className="px-4 py-3 font-medium text-slate-500 dark:text-slate-400 text-slate-600 dark:text-slate-400 uppercase tracking-wider">Numero</th>
+                      <th className="px-4 py-3 font-medium text-slate-500 dark:text-slate-400 text-slate-600 dark:text-slate-400 uppercase tracking-wider">Orden</th>
+                      <th className="px-4 py-3 font-medium text-slate-500 dark:text-slate-400 text-slate-600 dark:text-slate-400 uppercase tracking-wider">Estado</th>
+                      <th className="px-4 py-3 font-medium text-slate-500 dark:text-slate-400 text-slate-600 dark:text-slate-400 uppercase tracking-wider text-right">Total</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
                     {proformasRecientes.length > 0 ? (
                       proformasRecientes.map((p) => (
                         <tr key={p.id} className="hover:bg-slate-100 dark:bg-slate-800 hover:bg-slate-800 transition-colors group">
-                          <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{p.numero}</td>
-                          <td className="px-4 py-3 text-slate-500 dark:text-slate-400 text-slate-400">#{p.ordenId}</td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-900 dark:text-white">{p.numero}</td>
+                          <td className="px-4 py-3 text-slate-500 dark:text-slate-400 text-slate-600 dark:text-slate-400">#{p.ordenId}</td>
+                          <td className="px-4 py-3 text-slate-800 dark:text-slate-100">
                             <Badge variant={p.estado === 'APROBADA' ? 'success' : p.estado === 'RECHAZADA' ? 'destructive' : 'warning'} className="text-[10px] px-2 py-1">
                               {p.estado}
                             </Badge>
                           </td>
-                          <td className="px-4 py-3 text-slate-900 dark:text-white font-medium text-right">${p.total?.toFixed(2) || '0.00'}</td>
+                          <td className="px-4 py-3 text-slate-900 dark:text-slate-900 dark:text-white font-medium text-right">${p.total?.toFixed(2) || '0.00'}</td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="4" className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan="4" className="px-4 py-8 text-center text-slate-600 dark:text-slate-400">
                           No hay proformas registradas
                         </td>
                       </tr>
