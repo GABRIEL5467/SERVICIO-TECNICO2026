@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { notasCreditoAPI, facturaAPI } from '../../services/api';
 
@@ -8,7 +9,6 @@ export default function NotasCreditoPage() {
   const bg = isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
   const panel = isDark ? 'bg-slate-800 text-slate-100 border-slate-700' : 'bg-white text-slate-900 border-slate-200';
   const input = isDark ? 'bg-slate-900 border-slate-600 text-slate-100 focus:ring-emerald-500 focus:border-emerald-500' : 'bg-white border-slate-300 text-slate-900 focus:ring-emerald-500 focus:border-emerald-500';
-  const btn = isDark ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white';
   const btnSecondary = isDark ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-900';
   const tableHead = isDark ? 'bg-slate-800/50 text-slate-400' : 'bg-slate-100 text-slate-500';
   const row = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
@@ -63,6 +63,21 @@ export default function NotasCreditoPage() {
   const fmtMoneda = (v) => {
     const n = parseFloat(v || 0);
     return isNaN(n) ? '0.00' : n.toFixed(2);
+  };
+
+  const fmtFecha = (v) => {
+    if (!v) return '—';
+    const s = String(v).replace('T', ' ').slice(0, 16);
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/);
+    if (!m) return s;
+    return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`;
+  };
+
+  const facturaLabel = (n) => {
+    const v = n.facturaModificada;
+    if (typeof v === 'string' && v && v !== '-') return v;
+    if (v && typeof v === 'object') return v.numeroFactura || v.numeroFacturaCompleto || '—';
+    return n.numeroFacturaModificada || n.facturaNumero || '—';
   };
 
   const recalcular = (items) => {
@@ -266,8 +281,8 @@ export default function NotasCreditoPage() {
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">Notas de Crédito Electrónicas (SRI tipo 04)</h1>
             <p className={`${textMuted} text-xs`}>Emisión, listado, descarga de PDF (estilo RIDE) y anulación de notas de crédito.</p>
           </div>
-          <button onClick={abrirEmision} className={btn} disabled={emitLoading}>
-            {emitLoading ? 'Procesando...' : '+ Emitir Nota de Crédito'}
+          <button onClick={abrirEmision} disabled={emitLoading} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-950/30 transition-all active:scale-[0.98]">
+            {emitLoading ? 'Procesando...' : (<><Plus className="w-4 h-4" /> Emitir Nota de Crédito</>)}
           </button>
         </div>
 
@@ -301,18 +316,32 @@ export default function NotasCreditoPage() {
                   notas.map(n => (
                     <tr key={n.id} className={row}>
                       <td className="p-2 font-mono">{n.numeroFormateado || n.numeroNotaCredito}</td>
-                      <td className="p-2">{n.fechaEmision ? n.fechaEmision.slice(0,16) : '—'}</td>
-                      <td className="p-2">{n.facturaModificada?.numeroFacturaCompleto || '—'}</td>
+                      <td className="p-2 text-xs whitespace-nowrap">{fmtFecha(n.fechaEmision)}</td>
+                      <td className="p-2"><span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">{facturaLabel(n)}</span></td>
                       <td className="p-2">{n.motivo}</td>
                       <td className="p-2 text-right font-mono">${fmtMoneda(n.total)}</td>
-                      <td className="p-2 text-center"><span className={`px-2 py-0.5 rounded text-xs ${n.estado === 'ANULADA' ? (isDark ? 'bg-emerald-900/50 text-emerald-400' : 'bg-emerald-100 text-emerald-700') : (isDark ? 'bg-slate-700/50 text-slate-400' : 'bg-slate-100 text-slate-700')}`}>{n.estado}</span></td>
                       <td className="p-2 text-center">
-                        <button onClick={() => descargarPdf(n.id)} disabled={pdfLoading === n.id} className={btnSecondary} title="PDF">
-                          {pdfLoading === n.id ? '...' : 'PDF'}
-                        </button>
-                        <button onClick={() => anular(n.id)} disabled={n.estado === 'ANULADA'} className={`ml-1 ${btnSecondary} text-xs px-2 py-1`} title="Anular">
-                          Anular
-                        </button>
+                        {n.estado === 'AUTORIZADA' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            Autorizada
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                            Anulada
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-2">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button onClick={() => descargarPdf(n.id)} disabled={pdfLoading === n.id} title="PDF RIDE" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/70 dark:hover:bg-sky-900/60 transition-colors disabled:opacity-50 disabled:pointer-events-none">
+                            {pdfLoading === n.id ? '...' : '🖨️ PDF RIDE'}
+                          </button>
+                          <button onClick={() => anular(n.id)} disabled={n.estado === 'ANULADA'} title="Anular" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 dark:hover:bg-rose-900/50 transition-colors disabled:opacity-50 disabled:pointer-events-none">
+                            🚫 Anular
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))

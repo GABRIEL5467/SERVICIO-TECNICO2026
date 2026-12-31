@@ -333,7 +333,11 @@ public class NotaCreditoPdfService {
             doc.add(bottom);
 
             doc.close();
-            return baos.toByteArray();
+            byte[] pdfBytes = baos.toByteArray();
+            if (pdfBytes.length == 0) {
+                throw new RuntimeException("El PDF generado está vacío");
+            }
+            return pdfBytes;
         } catch (Exception e) {
             throw new RuntimeException("Error generando PDF de nota de crédito: " + e.getMessage(), e);
         }

@@ -77,7 +77,7 @@ function AuthExpiredHandler() {
 }
 
 function App() {
-  const { loading } = useAuth();
+  const { loading, user } = useAuth();
 
   if (loading) {
     return (
@@ -87,11 +87,13 @@ function App() {
     );
   }
 
+  const conMenu = Boolean(user);
+
   return (
     <div className="min-h-screen bg-background">
       <AuthExpiredHandler />
-      <Navbar />
-      <main className="container mx-auto pl-[280px] pt-3 px-5 pb-6 print:p-0 print:m-0 print:w-full print:max-w-none">
+      {conMenu && <Navbar />}
+      <main className={conMenu ? 'container mx-auto pl-[280px] pt-3 px-5 pb-6 print:p-0 print:m-0 print:w-full print:max-w-none' : 'px-5 pb-6'}>
         <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />
